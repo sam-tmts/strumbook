@@ -8,6 +8,7 @@ import pytest
 from book_helpers import (
     AWAY,
     BETHLEHEM,
+    CAROLS,
     EMMANUEL,
     FULL_BOOK,
     assert_clean_error,
@@ -381,7 +382,7 @@ def test_a_song_library_can_turn_index_navigation_and_reference_off(
 
 
 def _carols() -> list[str]:
-    return [AWAY_T, EMMANUEL_T, BETHLEHEM_T]
+    return list(CAROLS)
 
 
 # The link strip.
@@ -816,7 +817,7 @@ def test_a_song_library_without_reference_ends_its_strip_on_the_last_song(
     reader = built(book, tmp_path / "b.pdf", capsys=capsys)
     pages = book_map(reader)
     assert "Reference" not in pages.titles
-    last = pages.first_page(BETHLEHEM_T)
+    last = pages.first_page(CAROLS[-1])
     for n in pages_after_title(reader):
         strip, _ = split_links(reader, n)
         assert len(strip) == 27, f"page {n}"
@@ -840,7 +841,7 @@ def test_a_song_library_without_index_or_reference_has_just_a_to_z(
     pages = book_map(reader)
     targets = strip_targets(reader, 1)
     assert targets[:15] == [t - 1 for t in default[1:16]]
-    assert targets[15:] == [pages.first_page(BETHLEHEM_T)] * 11
+    assert targets[15:] == [pages.first_page(CAROLS[-1])] * 11
 
 
 # A set list with pick and spares.

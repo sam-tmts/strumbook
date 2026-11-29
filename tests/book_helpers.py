@@ -16,12 +16,16 @@ from strumbook.cli import main
 
 CAROLS = [
     "Away In A Manger",
+    "Ding Dong Merrily On High",
     "O Come, O Come, Emmanuel",
     "O Little Town Of Bethlehem",
+    "The Twelve Days Of Christmas",
 ]
 AWAY = "carols:Away In A Manger"
+DING = "carols:Ding Dong Merrily On High"
 EMMANUEL = "carols:O Come O Come Emmanuel"
 BETHLEHEM = "carols:O Little Town Of Bethlehem"
+TWELVE = "carols:The Twelve Days Of Christmas"
 CAROLS_SOURCE = f"[sources.carols]\npath = '{FIXTURES}'\n"
 FULL_BOOK = ["Title", "Index", *CAROLS, "Reference", "Credits"]
 ADDRESS = "https://example.test/carols.git"
