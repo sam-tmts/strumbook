@@ -474,6 +474,26 @@ def about_of(reader: PdfReader) -> str:
     return page_text(reader, range(last, last + 1))
 
 
+def test_every_description_on_the_about_page_starts_with_a_capital_letter(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Issue #42: the tools' rows and each source's row, linked or not."""
+    sources = two_collections(tmp_path).replace(
+        "[sources.two]", "[sources.two]\nlink = 'https://example.org/two'"
+    )
+    reader = built(
+        write_book(tmp_path, sources=sources), tmp_path / "b.pdf", capsys=capsys
+    )
+    about = about_of(reader)
+    names = ["StrumBook", "Typst", "Atkinson Hyperlegible", "one", "two"]
+    for name in names:
+        match = re.search(rf"\b{re.escape(name)} (\S)", about)
+        assert match, f"no row for {name}: {about}"
+        assert match.group(1).isupper(), f"{name}'s description is lower-case: {about}"
+    assert about.count("Songs from this collection") == 2
+    assert "songs from this collection" not in about
+
+
 def test_a_source_is_listed_by_name_with_its_link_shown_and_clickable(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
