@@ -287,9 +287,7 @@ def title_runs(reader: PdfReader, page: int, title: str):
     return [
         r
         for r in runs_on(reader, page)
-        if r.size >= 12
-        and r.top < 100
-        and set(r.text.split()) <= words | {"(continued)"}
+        if r.top < 100 and set(r.text.split()) <= words | {"(continued)"}
     ]
 
 
@@ -316,18 +314,38 @@ def test_a_long_title_and_artist_shrink_to_share_one_line(
     assert cap_top(shown) >= MIN_FROM_TOP, shown
 
 
-def test_a_very_long_title_stays_on_the_page_and_the_artist_is_not_split(
+def test_a_very_long_title_stays_on_one_line_and_the_artist_drops_below_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    title = " ".join([WORDS] * 2 + ["Mike November Oscar"])  # about 90 characters
+    title = f"{WORDS} Mike November Oscar"  # about 90 characters
     artist = "Anon Writer Of Many Songs"
     body = f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La la [D]la\n"
     reader = one_song_book(tmp_path, capsys, body)
     page = song_page(reader, title)
-    assert " ".join(r.text for r in title_runs(reader, page, title)).count("Alpha") >= 2
-    for run in title_runs(reader, page, title):
-        assert cap_top(run) >= MIN_FROM_TOP, run
-    assert run_with(reader, page, artist)  # the whole artist in one run, so one line
+    pieces = title_runs(reader, page, title)
+    assert [r.text for r in pieces] == [title], pieces  # whole, on one line
+    assert cap_top(pieces[0]) >= MIN_FROM_TOP, pieces[0]
+    said = run_with(reader, page, artist)  # one run, so the artist is not split
+    first = run_with(reader, page, "La la")
+    assert pieces[0].top < said.top < first.top
+    assert said.size == pytest.approx(9, abs=1)
+
+
+def test_an_artist_moved_down_shares_the_credit_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = f"{WORDS} Mike November Oscar"
+    artist = "Anon Writer Of Many Songs"
+    body = (
+        f"{{title:{title}}}\n{{artist:{artist}}}\n{{text:Some Poet}}\n[G]La la [D]la\n"
+    )
+    reader = one_song_book(tmp_path, capsys, body)
+    page = song_page(reader, title)
+    said = run_with(reader, page, artist)
+    line = " ".join(r.text for r in runs_on(reader, page) if abs(r.top - said.top) <= 1)
+    assert "Some Poet" in line, line
+    assert said.top > title_runs(reader, page, title)[0].top
+    assert said.top < run_with(reader, page, "La la").top
 
 
 def test_a_short_title_keeps_its_22pt(
