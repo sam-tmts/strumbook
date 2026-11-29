@@ -37,12 +37,12 @@
 #let kicker(t) = text(9pt, weight: "bold", fill: red, tracking: 0.12em, t)
 
 // Chord names are outlined SVGs, so they never enter the text layer. Python
-// supplies each one's size, which saves Typst measuring them. A shared diagram's
-// label ("Am · Am/C · Am/E") shrinks to fit the diagram's width.
-// Song diagrams are drawn at `song-scale` of the Reference charts' size, so the lyrics
-// get the width; their labels shrink less, to stay readable (about 6.3pt).
+// supplies each one's size, which saves Typst measuring them. A diagram shared by
+// several names (Bdim7, Ddim7, Fdim7) stacks them, one per line.
+// Song diagrams are about half the old 15mm cell, so the lyrics get the width (the
+// Reference charts draw `diagram()` at 85%); their labels shrink less, to about 6.3pt.
 #let diagram-w = 8.5mm
-#let song-scale = 8.5 / 15
+#let song-scale = diagram-w / 15mm
 #let images(style, max-w, size: 1) = data.chords.at(style).pairs().map(((name, f)) => (
   name,
   image(bytes(f.svg), format: "svg", width: calc.min(f.w * size * 1pt, max-w)),
@@ -117,7 +117,7 @@
 
 #let chord-box(d) = box(width: diagram-w, align(center, stack(
   spacing: 1.2mm,
-  label-images.at(d.label),
+  stack(spacing: 0.8mm, ..d.names.map(n => label-images.at(n))),
   scale(song-scale * 100%, reflow: true, diagram(d.frets)),
 )))
 
@@ -192,6 +192,17 @@
 
 // ---------- song page ----------
 
+// The title line: the title at up to 22pt, then the artist or "(continued)" at half
+// its size. It shrinks to stay on one line, as the header has room for only one; when
+// even 14pt won't fit both, the artist moves to the credit line. Needs context.
+#let title-w = page-w - 2 * side - 16mm
+#let title-rest(size, rest) = { h(2.5mm); box(text(size / 2, fill: muted, rest)) }
+#let title-size(title, rest) = {
+  let line = text(22pt, weight: "bold", title) + if rest != none { title-rest(22pt, rest) }
+  calc.min(22pt, 22pt * 0.98 * (title-w / measure(line).width)) // 2% spare, so no wrap
+}
+#let artist-on-title-line(song) = song.artist != "" and title-size(song.title, song.artist) >= 14pt
+
 #let song-page(song, show-diagrams, variant) = {
   let key = song.id + variant
   let start = label("song-" + key)
@@ -210,13 +221,12 @@
     // Title and artist share a baseline; continuation pages say "(continued)" instead.
     header: context {
       let first = here().page() == locate(start).page()
-      let title = text(22pt, weight: "bold", song.title)
-      block(width: page-w - 2 * side - 16mm, {
+      let rest = if not first [ (continued)] else if artist-on-title-line(song) { song.artist }
+      let size = title-size(song.title, rest)
+      let title = text(size, weight: "bold", song.title)
+      block(width: title-w, {
         if measuring or back == none { title } else { link(back, title) }
-        if not first { text(11pt, fill: muted)[ (continued)] } else if song.artist != "" {
-          h(2.5mm)
-          text(11pt, fill: muted, song.artist)
-        }
+        if rest != none { title-rest(size, rest) }
       })
     },
     footer: context {
@@ -236,13 +246,20 @@
     },
   )[
     #heading(level: 1, bookmarked: not measuring, song.title) #start
-    #if song.credit != "" {
-      // Links to the song's entry in Credits.
-      let credit = text(9pt, fill: muted, song.credit)
-      if data.credits and not measuring { credit = link(label("credit-" + song.id), credit) }
-      // Tucked up under the title line, which sits in the header.
-      v(-3mm)
-      block(above: 0pt, credit)
+    #context {
+      // An artist with no room on the title line leads the credit line instead.
+      let artist = if not artist-on-title-line(song) { song.artist } else { "" }
+      if song.credit != "" or artist != "" {
+        // Links to the song's entry in Credits.
+        let credit = text(9pt, fill: muted, song.credit)
+        if data.credits and not measuring and song.credit != "" {
+          credit = link(label("credit-" + song.id), credit)
+        }
+        let sep = if artist != "" and song.credit != "" [ · ]
+        // Tucked up under the title line, which sits in the header.
+        v(-3mm)
+        block(above: 0pt, text(9pt, fill: muted, artist + sep) + credit)
+      }
     }
     #for b in song.blocks { verse(b) }
     #metadata(none) #end
