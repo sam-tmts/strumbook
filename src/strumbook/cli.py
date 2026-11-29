@@ -47,23 +47,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="song-library (A to Z, the default) or set-list (a gig's running "
         "order); the defaults below are for song-library",
     )
-    for option, what, default in [
-        ("title-page", "the title page", "on"),
-        ("chords", "chord diagrams on song pages", "on; set-list off"),
-        ("index", "the index", "on; set-list off"),
-        ("navigation", "the strip of links along the bottom", "on; set-list off"),
-        (
-            "reference",
-            "the Reference pages: chord shapes and notes",
-            "on; set-list off",
-        ),
-        ("reference-notes", "the notes in each chord, in Reference", "on"),
-        ("credits", "Credits", "on; set-list off"),
-        ("set-breaks", "a page before each set", "set-list: on for 2+ sets or spares"),
-    ]:
+
+    def on_off(option: str, what: str, default: str) -> None:
         build.add_argument(
             f"--{option}", choices=_ON_OFF, help=f"include {what} (default {default})"
         )
+
+    on_off("title-page", "the title page", "on")
+    on_off("chords", "chord diagrams on song pages", "on; set-list off")
+    on_off("index", "the index", "on; set-list off")
+    on_off("navigation", "the strip of links along the bottom", "on; set-list off")
+    # The Reference options are one family, so --help lists them together.
+    on_off(
+        "reference", "the Reference pages: chord shapes and notes", "on; set-list off"
+    )
+    on_off("reference-notes", "the notes in each chord, in Reference", "on")
+    build.add_argument(
+        "--reference-charts",
+        type=_tuning_list,
+        metavar="TUNINGS",
+        help="a chord shapes page in Reference for each of these tunings, in order, "
+        "such as GCEA,DGBE (default: the book's own tuning)",
+    )
+    on_off("credits", "Credits", "on; set-list off")
+    on_off("set-breaks", "a page before each set", "set-list: on for 2+ sets or spares")
     build.add_argument(
         "--mid-word-chords",
         choices=CHOICES["mid-word-chords"],
@@ -82,13 +89,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=CHOICES["slash-chords"],
         help="simplify (Am/C prints as Am when the bass is already in the chord) or "
         "as-written (default: simplify for GCEA, as-written for DGBE)",
-    )
-    build.add_argument(
-        "--reference-charts",
-        type=_tuning_list,
-        metavar="TUNINGS",
-        help="a chord shapes page in Reference for each of these tunings, in order, "
-        "such as GCEA,DGBE (default: the book's own tuning)",
     )
     build.add_argument(
         "--pdf-tags",
