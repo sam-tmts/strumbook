@@ -19,7 +19,7 @@
 #let side = 16mm
 #let top-m = 30mm
 #let bottom-m = 26mm
-#let strip-h = 11mm
+#let strip-h = 11mm // scripts/fit_report.py's STRIP_TOP sits between the strip and bottom-m
 
 #set document(title: data.title)
 #set page(paper: "a4")

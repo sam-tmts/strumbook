@@ -4,7 +4,8 @@ A developer tool for measuring layout changes; users never see it. Run it as
 `make fit-report BOOK=path/to/book.pdf`.
 
 Songs are the top-level bookmarks that the Index (or a set list's Running order) links
-to, so title, set-break, reference and credits pages never count as songs.
+to, so title, set-break, reference and credits pages never count as songs. A book with
+neither has no set breaks, so every bookmark but Title, Reference and Credits is a song.
 """
 
 import logging
@@ -23,16 +24,18 @@ def _pages(n: int) -> str:
     return f"{n} page" if n == 1 else f"{n} pages"
 
 
+# In layout/book.typ the link strip runs 5-16mm above the foot of the page, and the
+# body stops at `bottom-m` (26mm). A link whose top is below 21mm is in the strip.
+STRIP_TOP = 21 * 72 / 25.4  # points
+
+
 def _linked_pages(reader: PdfReader, page_numbers: range) -> set[int]:
-    """The pages that links on the given pages point to, leaving out the link strip
-    along the foot of each page."""
+    """The pages that links on the given pages point to, leaving out the link strip."""
     targets = set()
     for number in page_numbers:
-        strip_top = float(reader.pages[number].mediabox.height) / 4
         for ref in reader.pages[number].get("/Annots", []):
             annot = ref.get_object()
-            _, y0, _, y1 = (float(v) for v in annot["/Rect"])
-            if (y0 + y1) / 2 < strip_top:
+            if max(float(annot["/Rect"][1]), float(annot["/Rect"][3])) < STRIP_TOP:
                 continue
             action = annot.get("/A")
             dest = annot.get("/Dest", action.get_object().get("/D") if action else None)
@@ -58,10 +61,14 @@ def report(reader: PdfReader) -> str:
 
     index = next((r for t, r in spans if t == "Index"), range(0))
     contents = [r for t, r in spans if t in CONTENTS]
-    if not contents:
-        raise ValueError("no Index or Running order bookmark")
-    linked = set().union(*(_linked_pages(reader, r) for r in contents))
-    songs = [(t, len(r)) for t, r in spans if t not in SECTIONS and r.start in linked]
+    songs = [(t, len(r)) for t, r in spans if t not in SECTIONS]
+    if contents:  # leaves out set breaks, which every set list's Running order skips
+        linked = set().union(*(_linked_pages(reader, r) for r in contents))
+        songs = [
+            (t, len(r)) for t, r in spans if t not in SECTIONS and r.start in linked
+        ]
+    elif not spans:
+        raise ValueError("no bookmarks")
 
     one = sum(1 for _, n in songs if n == 1)
     two = sum(1 for _, n in songs if n == 2)
@@ -94,7 +101,7 @@ def main(argv: list[str]) -> int:
     try:
         reader = PdfReader(path)
         text = report(reader)
-    except (PdfReadError, ValueError, KeyError):
+    except (PdfReadError, ValueError):
         print(f"error: {path} isn't a book StrumBook built", file=sys.stderr)
         return 1
     print(text)

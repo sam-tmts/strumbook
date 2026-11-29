@@ -64,8 +64,8 @@ set breaks, Reference and Credits don't count. The script is `scripts/fit_report
 outside the package. Run it on a private book only on your own machine: a PR may quote
 that book's totals, never its song names.
 
-The fixture carols include long songs for this: The Twelve Days of Christmas runs over
-a page, and Ding Dong Merrily on High repeats its chorus word for word.
+The fixture carols include long songs and a repeated chorus for this: see
+[their README](../tests/fixtures/carols/README.md).
 
 Tests never touch the network or the real cache: the `isolated_home` fixture points the
 cache at a temporary folder, and a local bare repository stands in for GitHub, through
