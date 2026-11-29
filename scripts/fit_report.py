@@ -61,14 +61,13 @@ def report(reader: PdfReader) -> str:
 
     index = next((r for t, r in spans if t == "Index"), range(0))
     contents = [r for t, r in spans if t in CONTENTS]
-    songs = [(t, len(r)) for t, r in spans if t not in SECTIONS]
+    if not spans:
+        raise ValueError("no bookmarks")
+    songs = [(t, r) for t, r in spans if t not in SECTIONS]
     if contents:  # leaves out set breaks, which every set list's Running order skips
         linked = set().union(*(_linked_pages(reader, r) for r in contents))
-        songs = [
-            (t, len(r)) for t, r in spans if t not in SECTIONS and r.start in linked
-        ]
-    elif not spans:
-        raise ValueError("no bookmarks")
+        songs = [(t, r) for t, r in songs if r.start in linked]
+    songs = [(t, len(r)) for t, r in songs]
 
     one = sum(1 for _, n in songs if n == 1)
     two = sum(1 for _, n in songs if n == 2)
