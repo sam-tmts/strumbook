@@ -11,8 +11,10 @@ from strumbook.cli import main
 
 SONGS = [
     "Away In A Manger",
+    "Ding Dong Merrily On High",
     "O Come, O Come, Emmanuel",
     "O Little Town Of Bethlehem",
+    "The Twelve Days Of Christmas",
 ]
 
 
@@ -85,10 +87,21 @@ def test_every_page_but_the_title_has_a_link_strip_of_28_equal_targets(
     pages = book_map(book)
     index = pages.first_page("Index")
     away = pages.first_page("Away In A Manger")
+    ding = pages.first_page("Ding Dong Merrily On High")
     emmanuel = pages.first_page("O Come, O Come, Emmanuel")
+    twelve = pages.first_page("The Twelve Days Of Christmas")
     reference = pages.first_page("Reference")
-    # Index, A, B-N (next letter with songs is O), O, P-Z (after last letter), Reference
-    expected = [index, away, *[emmanuel] * 13, emmanuel, *[reference] * 11, reference]
+    # Index, A, B-D (next letter with songs is D), E-O (next is O), P-T (next is T),
+    # U-Z (after the last letter), Reference
+    expected = [
+        index,
+        away,
+        *[ding] * 3,
+        *[emmanuel] * 11,
+        *[twelve] * 5,
+        *[reference] * 6,
+        reference,
+    ]
     assert len(expected) == STRIP_CELLS
     assert split_links(book, 0) == ([], [])  # the title page has no links
     for number in range(1, pages.page_count):

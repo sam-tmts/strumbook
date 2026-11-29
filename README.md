@@ -117,7 +117,7 @@ StrumBook builds on the great work of these projects:
 | [Christmas Songs](https://github.com/pathawks/Christmas-Songs) | Public-domain carols in ChordPro, used as test songs. |
 | [uv](https://docs.astral.sh/uv/) | Sets up the Python environment and pins every dependency. |
 | [pytest](https://pytest.org) | Runs the tests. |
-| [pypdf](https://github.com/py-pdf/pypdf) | Lets the tests read the books they build: text, links and bookmarks. |
+| [pypdf](https://github.com/py-pdf/pypdf) | Lets the tests and the fit report read the books they build: text, links and bookmarks. |
 | [Ruff](https://docs.astral.sh/ruff/) | Checks and formats the code. |
 
 The exact versions are pinned in [`uv.lock`](uv.lock).

@@ -13,8 +13,10 @@ from book_helpers import (
     BETHLEHEM,
     CAROLS,
     CAROLS_SOURCE,
+    DING,
     EMMANUEL,
     FULL_BOOK,
+    TWELVE,
     annotation_count,
     assert_clean_error,
     built,
@@ -242,7 +244,7 @@ def test_exclude_leaves_songs_out_of_what_include_brings_in(
 ) -> None:
     book = write_book(tmp_path, songs=f'include = "all"\nexclude = ["{EMMANUEL}"]')
     reader = built(book, tmp_path / "book.pdf", capsys=capsys)
-    expected = ["Away In A Manger", "O Little Town Of Bethlehem"]
+    expected = [t for t in CAROLS if t != "O Come, O Come, Emmanuel"]
     assert titles(reader) == ["Title", "Index", *expected, "Reference", "Credits"]
     assert "Veni, Emmanuel" not in text_of(reader)
 
@@ -250,7 +252,10 @@ def test_exclude_leaves_songs_out_of_what_include_brings_in(
 def test_a_picked_book_is_a_to_z_and_so_is_its_index(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    book = write_book(tmp_path, songs=f'pick = ["{BETHLEHEM}", "{EMMANUEL}", "{AWAY}"]')
+    book = write_book(
+        tmp_path,
+        songs=f'pick = ["{TWELVE}", "{BETHLEHEM}", "{EMMANUEL}", "{DING}", "{AWAY}"]',
+    )
     reader = built(book, tmp_path / "book.pdf", capsys=capsys)
     pages = book_map(reader)
     assert pages.titles == FULL_BOOK
@@ -840,7 +845,7 @@ def test_title_on_the_command_line_overrides_the_strumbook_files_title(
 def test_a_selection_that_ends_up_empty_is_an_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    everything = [AWAY, EMMANUEL, BETHLEHEM]
+    everything = [AWAY, DING, EMMANUEL, BETHLEHEM, TWELVE]
     book = write_book(tmp_path, songs=f'include = "all"\nexclude = {everything}')
     out = tmp_path / "book.pdf"
     code, err = failing(book, out, capsys)
