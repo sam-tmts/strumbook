@@ -133,13 +133,11 @@ def run_with(
     return matches[0]
 
 
-def diagram_widths(reader: PdfReader, page_number: int) -> list[float]:
-    """Width in points of each chord diagram drawn on the page.
-
-    A diagram is four vertical lines (the strings) of the same length starting at the
-    same height, so its width is from the first string to the last.
-    """
+def _drawn(reader: PdfReader, page_number: int):
+    """Walk a page's drawing. Yields ("stroke", points) and ("fill", subpaths) with
+    every point in points from the page's left edge and TOP, so y grows downwards."""
     page = reader.pages[page_number]
+    height = float(page.mediabox.height)
     stream = ContentStream(page.get_contents(), reader)
     ident = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
@@ -153,9 +151,14 @@ def diagram_widths(reader: PdfReader, page_number: int) -> list[float]:
             m[4] * n[1] + m[5] * n[3] + n[5],
         )
 
+    def where(ctm: tuple[float, ...], x: float, y: float) -> tuple[float, float]:
+        return (
+            x * ctm[0] + y * ctm[2] + ctm[4],
+            height - (x * ctm[1] + y * ctm[3] + ctm[5]),
+        )
+
     ctm, saved = ident, []
-    path: list[tuple[float, float]] = []
-    strings: list[tuple[float, float, float]] = []  # x, top, length
+    paths: list[list[tuple[float, float]]] = []
     for operands, op in stream.operations:
         if op == b"q":
             saved.append(ctm)
@@ -164,31 +167,84 @@ def diagram_widths(reader: PdfReader, page_number: int) -> list[float]:
         elif op == b"cm":
             ctm = times(tuple(float(v) for v in operands), ctm)
         elif op == b"m":
-            path = [(float(operands[0]), float(operands[1]))]
-        elif op == b"l":
-            path.append((float(operands[0]), float(operands[1])))
+            paths.append([where(ctm, float(operands[0]), float(operands[1]))])
+        elif op in (b"l", b"c", b"v", b"y") and paths:
+            x, y = float(operands[-2]), float(operands[-1])
+            paths[-1].append(where(ctm, x, y))
         elif op == b"S":
-            if len(path) == 2:
-                (x0, y0), (x1, y1) = (
-                    (
-                        p[0] * ctm[0] + p[1] * ctm[2] + ctm[4],
-                        p[0] * ctm[1] + p[1] * ctm[3] + ctm[5],
-                    )
-                    for p in path
-                )
-                if (
-                    abs(x0 - x1) < 0.01 and abs(y0 - y1) > 20
-                ):  # not the link strip's icon
-                    strings.append((x0, round(min(y0, y1), 1), round(abs(y0 - y1), 1)))
-            path = []
-        elif op in (b"f", b"n", b"h", b"B", b"s"):
-            path = []
+            yield "stroke", [p for path in paths for p in path]
+            paths = []
+        elif op in (b"f", b"f*", b"B", b"b"):
+            yield "fill", paths
+            paths = []
+        elif op == b"n":
+            paths = []
+
+
+def diagram_widths(reader: PdfReader, page_number: int) -> list[float]:
+    """Width in points of each chord diagram drawn on the page.
+
+    A diagram is four vertical lines (the strings) of the same length starting at the
+    same height, so its width is from the first string to the last.
+    """
     rows: dict[tuple[float, float], list[float]] = {}
-    for x, top, length in strings:
-        rows.setdefault((top, length), []).append(x)
+    for kind, points in _drawn(reader, page_number):
+        if kind == "stroke" and len(points) == 2:
+            (x0, y0), (x1, y1) = points
+            # Over 20pt long, so not the link strip's icon.
+            if abs(x0 - x1) < 0.01 and abs(y0 - y1) > 20:
+                rows.setdefault(
+                    (round(min(y0, y1), 1), round(abs(y0 - y1), 1)), []
+                ).append(x0)
     widths = []
     for xs in rows.values():
         xs.sort()
         for i in range(0, len(xs) - len(xs) % 4, 4):
             widths.append(xs[i + 3] - xs[i])
     return widths
+
+
+def chord_label_heights(
+    reader: PdfReader, page_number: int, column_x: float
+) -> list[float]:
+    """Heights in points of the chord names drawn above the first row of diagrams in
+    the diagram column (right of `column_x`), one per line, top to bottom.
+
+    Chord names are outlined shapes, not text. Shapes right of the column edge and
+    above the first diagram's strings are grouped into lines by their vertical overlap.
+    """
+    strings = []
+    shapes = []
+    for kind, points in _drawn(reader, page_number):
+        if kind == "stroke" and len(points) == 2:
+            (x0, y0), (x1, y1) = points
+            if x0 >= column_x and abs(x0 - x1) < 0.01 and abs(y0 - y1) > 20:
+                strings.append(min(y0, y1))
+        elif kind == "fill":
+            for path in points:
+                ys = [y for _, y in path]
+                if path and min(x for x, _ in path) >= column_x:
+                    shapes.append((min(ys), max(ys)))
+    if not strings:
+        return []
+    shapes = sorted(s for s in shapes if s[1] <= min(strings) + 0.5)
+    lines: list[list[float]] = []
+    for top, bottom in shapes:
+        if lines and top <= lines[-1][1] + 0.3:
+            lines[-1][1] = max(lines[-1][1], bottom)
+        else:
+            lines.append([top, bottom])
+    return [bottom - top for top, bottom in lines]
+
+
+def first_diagram_top(reader: PdfReader, page_number: int) -> float:
+    """Distance from the page's top to the top of the highest chord diagram."""
+    tops = [
+        min(y0, y1)
+        for kind, points in _drawn(reader, page_number)
+        if kind == "stroke" and len(points) == 2
+        for (x0, y0), (x1, y1) in [points]
+        if abs(x0 - x1) < 0.01 and abs(y0 - y1) > 20
+    ]
+    assert tops, "no chord diagrams found on the page"
+    return min(tops)

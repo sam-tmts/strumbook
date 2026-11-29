@@ -12,7 +12,14 @@ from pathlib import Path
 
 import pytest
 from book_helpers import CAROLS, built, write_book, write_songs
-from pdf_helpers import book_map, diagram_widths, run_with, runs_on
+from pdf_helpers import (
+    book_map,
+    chord_label_heights,
+    diagram_widths,
+    first_diagram_top,
+    run_with,
+    runs_on,
+)
 from pypdf import PdfReader
 
 MM = 72 / 25.4
@@ -51,8 +58,8 @@ PAGES_TODAY = {
     "O Little Town Of Bethlehem": 1,
     "The Twelve Days Of Christmas": 3,
 }
-LONG_SONG_LINES_TODAY = 39
-JUST_OVER_PAGES_TODAY = 2  # pages the "Just Over" song takes today  # lines of a long song on its first page, today
+LONG_SONG_LINES_TODAY = 39  # lines of a long song on its first page, today
+CONTINUES_TOP_TODAY = 797.6  # the "Continues on page" baseline, from the top
 
 
 def one_song_book(tmp_path: Path, capsys: pytest.CaptureFixture[str], body: str):
@@ -215,11 +222,11 @@ def test_the_diagram_column_is_narrower_so_the_lyrics_get_the_width(
     reader = one_song_book(tmp_path, capsys, SONG)
     page = song_page(reader, "Compact Test")
     label = run_with(reader, page, "GCEA")
-    right_margin = (
+    right_edge = (
         float(reader.pages[page].mediabox.width)
         - run_with(reader, page, "Compact Test").x
     )
-    assert right_margin - label.x <= 28, right_margin - label.x
+    assert right_edge - label.x <= 28, right_edge - label.x
 
 
 def test_the_tuning_label_stays_above_the_diagrams(
@@ -228,8 +235,7 @@ def test_the_tuning_label_stays_above_the_diagrams(
     reader = one_song_book(tmp_path, capsys, SONG)
     page = song_page(reader, "Compact Test")
     label = run_with(reader, page, "GCEA")
-    first_lyric = run_with(reader, page, "First line of the first")
-    assert label.top < first_lyric.top + 20  # up beside the first lines, not below
+    assert label.top < first_diagram_top(reader, page)
 
 
 def test_the_reference_charts_keep_todays_diagram_size(
@@ -266,5 +272,107 @@ def test_a_song_just_over_a_page_today_fits_on_one(
         for v in range(1, 5)
     )
     reader = one_song_book(tmp_path, capsys, "{title:Just Over}\n" + verses + "\n")
-    assert JUST_OVER_PAGES_TODAY == 2
     assert len(book_map(reader).pages_of("Just Over")) == 1
+
+
+# Long titles: the header is shallow, so a long title shrinks, then wraps, and
+# never runs off the top of the page.
+
+MIN_FROM_TOP = 8 * MM  # about 8mm of paper above the title
+WORDS = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima"
+
+
+def title_runs(reader: PdfReader, page: int, title: str):
+    words = set(title.split())
+    return [
+        r
+        for r in runs_on(reader, page)
+        if r.size >= 12
+        and r.top < 100
+        and set(r.text.split()) <= words | {"(continued)"}
+    ]
+
+
+def cap_top(run) -> float:
+    """Where the tops of the capitals are, from the top of the page."""
+    return run.top - 0.75 * run.size
+
+
+def test_a_long_title_and_artist_shrink_to_share_one_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel Ind"  # 45+ characters
+    artist = "Anon Writer Of Many Songs"
+    body = f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La la [D]la\n"
+    reader = one_song_book(tmp_path, capsys, body)
+    page = song_page(reader, title)
+    pieces = title_runs(reader, page, title)
+    assert len(pieces) == 1, f"the title wrapped onto several lines: {pieces}"
+    shown = pieces[0]
+    said = run_with(reader, page, artist)
+    assert abs(shown.top - said.top) <= 2, (shown, said)
+    assert 14 <= shown.size < 22, shown
+    assert said.size == pytest.approx(shown.size / 2, abs=1.5) or said.size <= 11
+    assert cap_top(shown) >= MIN_FROM_TOP, shown
+
+
+def test_a_very_long_title_stays_on_the_page_and_the_artist_is_not_split(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = " ".join([WORDS] * 2 + ["Mike November Oscar"])  # about 90 characters
+    artist = "Anon Writer Of Many Songs"
+    body = f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La la [D]la\n"
+    reader = one_song_book(tmp_path, capsys, body)
+    page = song_page(reader, title)
+    assert " ".join(r.text for r in title_runs(reader, page, title)).count("Alpha") >= 2
+    for run in title_runs(reader, page, title):
+        assert cap_top(run) >= MIN_FROM_TOP, run
+    assert run_with(reader, page, artist)  # the whole artist in one run, so one line
+
+
+def test_a_short_title_keeps_its_22pt(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reader = one_song_book(tmp_path, capsys, SONG)
+    page = song_page(reader, "Compact Test")
+    assert run_with(reader, page, "Compact Test").size == pytest.approx(22, abs=0.5)
+
+
+# Chord names: one diagram can serve several names, each on its own line.
+
+SINGLE = "{title:One}\n[Bdim7]La [G]la\n"
+SHARED = "{title:Three}\n[Bdim7]La [Ddim7]la [Fdim7]la\n"
+COLUMN_LEFT = 470  # left of the diagram column, right of the lyrics
+
+
+def test_a_shared_diagram_shows_each_name_on_its_own_line_at_full_size(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Names are outlined shapes, so compare how tall each line is drawn: the name of
+    # a diagram of its own against each of the three names of a shared one.
+    one = one_song_book(tmp_path / "one", capsys, SINGLE)
+    alone = chord_label_heights(one, song_page(one, "One"), COLUMN_LEFT)
+    assert len(alone) == 1, alone
+    three = one_song_book(tmp_path / "three", capsys, SHARED)
+    page = song_page(three, "Three")
+    lines = chord_label_heights(three, page, COLUMN_LEFT)
+    assert len(lines) == 3, lines
+    for height in lines:
+        assert height >= alone[0] * 0.8, (lines, alone)
+    for width in diagram_widths(three, page):
+        assert 10.8 * MM * 0.4 <= width <= 10.8 * MM * 0.7, width / MM
+
+
+# The "Continues" line stays where it was, with the lyrics just above it.
+
+
+def test_the_continues_line_has_not_moved_and_the_lyrics_stop_above_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = "\n".join(f"[G]Line {n} of a long [D]verse" for n in range(1, 90))
+    reader = one_song_book(tmp_path, capsys, "{title:Long Test}\n" + lines + "\n")
+    page = song_page(reader, "Long Test")
+    continues = run_with(reader, page, "Continues on page")
+    assert continues.top == pytest.approx(CONTINUES_TOP_TODAY, abs=1)
+    last = max(r.top for r in lyric_runs(reader, page))
+    assert continues.top - last >= 12, (continues, last)
