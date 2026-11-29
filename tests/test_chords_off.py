@@ -368,7 +368,7 @@ def test_a_set_list_with_diagrams_on_warns_about_a_missing_diagram(
     assert "1 warning\n" in captured.out
 
 
-# The title page names the tuning only when the book has chord shapes in it.
+# The title page names the song diagrams' tuning, so only when chords are on (#41).
 
 STANDARD_LINE = "Chord shapes: Standard ukulele (GCEA)"
 BARITONE_LINE = "Chord shapes: Baritone ukulele (DGBE)"
@@ -382,21 +382,21 @@ def _title_page(reader: PdfReader) -> str:
     ("kind", "build", "flags", "has_line"),
     [
         ("library", "", [], True),
-        ("library", "", ["--chords", "off"], True),  # the Reference is still on
+        ("library", "", ["--chords", "off"], False),  # the Reference alone: no line
         ("library", "", ["--reference", "off"], True),  # the diagrams are still on
         ("library", "", ["--chords", "off", "--reference", "off"], False),
         ("library", "chords = false\nreference = false", [], False),
         ("library", "chords = false\nreference = false", ["--chords", "on"], True),
         ("set-list", "", [], False),
         ("set-list", "chords = true", [], True),
-        ("set-list", "reference = true", [], True),
+        ("set-list", "reference = true", [], False),  # the Reference alone: no line
         ("set-list", "", ["--chords", "on"], True),
-        ("set-list", "", ["--reference", "on"], True),
+        ("set-list", "", ["--reference", "on"], False),
         ("set-list", "chords = true", ["--chords", "off"], False),
     ],
 )
 @pytest.mark.parametrize("tuning", ["GCEA", "DGBE"])
-def test_the_title_page_names_the_tuning_only_with_chords_or_reference_on(
+def test_the_title_page_names_the_tuning_only_with_chords_on(
     kind: str,
     build: str,
     flags: list[str],
@@ -433,3 +433,77 @@ def test_nothing_else_on_the_title_page_changes_when_the_tuning_line_goes(
     assert _title_page(off) == " ".join(
         _title_page(on).replace(STANDARD_LINE, "").split()
     )
+
+
+# Issue #41: the line follows the song diagrams, and names each Reference chart in
+# another tuning once. (flags, the line, or None for no line)
+
+STANDARD, BARITONE = "Standard ukulele (GCEA)", "Baritone ukulele (DGBE)"
+LINE_TABLE = [
+    ([], f"Chord shapes: {STANDARD}"),
+    (
+        ["--reference-charts", "GCEA,DGBE"],
+        f"Chord shapes: {STANDARD}, with {BARITONE} in the Reference",
+    ),
+    (
+        ["--tuning", "DGBE", "--reference-charts", "GCEA"],
+        f"Chord shapes: {BARITONE}, with {STANDARD} in the Reference",
+    ),
+    (["--reference-charts", "DGBE", "--reference", "off"], f"Chord shapes: {STANDARD}"),
+    (["--chords", "off"], None),
+    (["--chords", "off", "--reference-charts", "DGBE"], None),
+    (["--chords", "off", "--reference", "off"], None),
+]
+
+
+def test_chords_off_with_only_a_baritone_chart_has_no_tuning_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reader = built(
+        _library(tmp_path),
+        tmp_path / "b.pdf",
+        "--chords",
+        "off",
+        "--reference-charts",
+        "DGBE",
+        capsys=capsys,
+    )
+    assert "Chord shapes" in page_text(reader, book_map(reader).pages_of("Reference"))
+    assert "Chord shapes:" not in _title_page(reader)
+    assert STANDARD_LINE not in _title_page(reader)
+
+
+@pytest.mark.parametrize(("flags", "line"), LINE_TABLE)
+@pytest.mark.parametrize("kind", ["library", "set-list"])
+def test_the_title_page_line_follows_the_song_diagrams_and_lists_the_reference(
+    kind: str,
+    flags: list[str],
+    line: str | None,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    book = _library(tmp_path) if kind == "library" else _setlist(tmp_path)
+    if kind == "set-list":  # a set list defaults to no diagrams and no Reference
+        if "--chords" not in flags:
+            flags = ["--chords", "on", *flags]
+        if "--reference" not in flags:
+            flags = ["--reference", "on", *flags]
+    reader = built(book, tmp_path / "b.pdf", *flags, capsys=capsys)
+    title = _title_page(reader)
+    if line is None:
+        assert "Chord shapes:" not in title
+        assert "ukulele (" not in title
+        return
+    assert line in title
+    assert title.count("Chord shapes:") == 1
+    for tuning in ("GCEA", "DGBE"):  # each tuning is named once
+        assert title.count(f"({tuning})") == (1 if f"({tuning})" in line else 0)
+    assert title.count("in the Reference") == line.count("in the Reference")
+
+
+def test_the_tuning_line_follows_the_build_table_too(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    book = _library(tmp_path, 'chords = false\nreference-charts = ["DGBE"]')
+    reader = built(book, tmp_path / "b.pdf", capsys=capsys)
+    assert "Chord shapes:" not in _title_page(reader)
