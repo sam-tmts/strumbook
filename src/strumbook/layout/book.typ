@@ -221,7 +221,7 @@
     // Title and artist share a baseline; continuation pages say "(continued)" instead.
     header: context {
       let first = here().page() == locate(start).page()
-      let rest = if not first [ (continued)] else if artist-on-title-line(song) { song.artist }
+      let rest = if not first [(continued)] else if artist-on-title-line(song) { song.artist }
       let size = title-size(song.title, rest)
       let title = text(size, weight: "bold", song.title)
       block(width: title-w, {
