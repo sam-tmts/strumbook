@@ -17,7 +17,7 @@
 #let body-size = 13pt
 #let page-w = 210mm
 #let side = 16mm
-#let top-m = 30mm
+#let top-m = 19mm // song pages: the title line sits in the header, above this
 #let bottom-m = 26mm
 #let strip-h = 11mm // scripts/fit_report.py's STRIP_TOP sits between the strip and bottom-m
 
@@ -75,7 +75,7 @@
   }
 })
 
-#let block-gap = if float-mid { 2em } else { 1.2em }
+#let block-gap = (if float-mid { 2em } else { 1.2em }) - 3pt
 // A verse or chorus stays on one page, unless it's too long to fit on one.
 #let max-unbroken-lines = 16
 #let verse(b) = {
@@ -198,14 +198,22 @@
   }
   let cols = song.diagram_columns
   let dw = if show-diagrams and cols > 0 { cols * diagram-w + (cols - 1) * 2mm + 7mm } else { 0mm }
+  // Lyrics run down to just above the "Continues" line, which stays where it was.
+  let bottom = bottom-m - 10pt
   page(
-    margin: (left: side, right: side + dw, top: top-m, bottom: bottom-m),
+    margin: (left: side, right: side + dw, top: top-m, bottom: bottom),
+    header-ascent: 5.5mm,
+    footer-descent: 0.3 * bottom-m - 10pt,
+    // Title and artist share a baseline; continuation pages say "(continued)" instead.
     header: context {
       let first = here().page() == locate(start).page()
-      let title = text(24pt, weight: "bold", song.title)
+      let title = text(22pt, weight: "bold", song.title)
       block(width: page-w - 2 * side - 16mm, {
         if measuring or back == none { title } else { link(back, title) }
-        if not first { text(14pt, fill: muted)[ (continued)] }
+        if not first { text(11pt, fill: muted)[ (continued)] } else if song.artist != "" {
+          h(2.5mm)
+          text(11pt, fill: muted, song.artist)
+        }
       })
     },
     footer: context {
@@ -225,12 +233,13 @@
     },
   )[
     #heading(level: 1, bookmarked: not measuring, song.title) #start
-    #text(10pt, fill: muted, song.artist)
     #if song.credit != "" {
       // Links to the song's entry in Credits.
       let credit = text(9pt, fill: muted, song.credit)
       if data.credits and not measuring { credit = link(label("credit-" + song.id), credit) }
-      block(above: 0.4em, credit)
+      // Tucked up under the title line, which sits in the header.
+      v(-3mm)
+      block(above: 0pt, credit)
     }
     #for b in song.blocks { verse(b) }
     #metadata(none) #end
