@@ -275,8 +275,8 @@ def test_a_song_just_over_a_page_today_fits_on_one(
     assert len(book_map(reader).pages_of("Just Over")) == 1
 
 
-# Long titles: the header is shallow, so a long title shrinks, then wraps, and
-# never runs off the top of the page.
+# Long titles: the header is shallow, so a long title shrinks to stay on one line (the
+# artist moves below it when it must) and never runs off the top of the page.
 
 MIN_FROM_TOP = 8 * MM  # about 8mm of paper above the title
 WORDS = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima"
