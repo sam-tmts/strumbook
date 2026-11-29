@@ -20,6 +20,7 @@ from book_helpers import (
     TWELVE,
     built,
     write_book,
+    write_songs,
 )
 from pdf_helpers import FIXTURES, book_map
 from pypdf import PdfReader
@@ -117,7 +118,7 @@ def test_songs_over_one_page_are_listed_with_their_page_counts_in_book_order(
     names = [line.split(":")[0].strip() for line in listed]
     assert names == sorted(names, key=pages.titles.index)  # book order
     assert DING_T not in names  # one page
-    assert AWAY not in names
+    assert CAROLS[0] not in names  # Away In A Manger: one page
 
 
 def test_a_book_with_no_song_over_a_page_says_none(
@@ -175,6 +176,80 @@ def test_a_set_list_with_an_index_reports_the_index_pages(
     ]
     assert len(played) == 4
     assert report(out).stdout.splitlines() == expected_report(reader, played)
+
+
+def test_a_set_list_with_the_link_strip_on_does_not_count_set_breaks(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    songs = sets([AWAY, TWELVE], [EMMANUEL, DING], [BETHLEHEM])
+    book = write_book(
+        tmp_path,
+        songs=songs,
+        book='type = "set-list"',
+        build="index = true\nnavigation = true",
+    )
+    out = tmp_path / "gig.pdf"
+    reader = built(book, out, capsys=capsys)
+    titles = book_map(reader).titles
+    played = [
+        t
+        for t in titles
+        if t not in NOT_SONGS | {"Set 1", "Set 2", "Spares and encores"}
+    ]
+    assert len(played) == 5
+    lines = report(out).stdout.splitlines()
+    assert "Songs: 5" in lines
+    assert lines == expected_report(reader, played)
+
+
+# Books with many songs, and song libraries with no index.
+
+
+def placeholder_library(tmp_path: Path, count: int) -> tuple[str, list[str]]:
+    titles = [f"Placeholder Song {n:03d}" for n in range(1, count + 1)]
+    folder = write_songs(
+        tmp_path / "songs",
+        {
+            t: f"{{title:{t}}}\n{{key:C}}\n[C]La la la [G]la la la [C]la\n"
+            for t in titles
+        },
+    )
+    source = f"[sources.synthetic]\npath = '{folder}'\n"
+    return source, titles
+
+
+def test_a_full_contents_page_counts_every_song(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, titles = placeholder_library(tmp_path, 120)
+    out = tmp_path / "many.pdf"
+    reader = built(write_book(tmp_path, sources=source), out, capsys=capsys)
+    pages = book_map(reader)
+    assert len(pages.pages_of("Index")) >= 2  # the index fills page after page
+    result = report(out)
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert "Songs: 120" in lines
+    assert lines == expected_report(reader, titles)
+
+
+def test_a_song_library_with_the_index_off_still_reports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "plain.pdf"
+    book = write_book(tmp_path, build="index = false")
+    reader = built(book, out, capsys=capsys)
+    pages = book_map(reader)
+    assert "Index" not in pages.titles
+    assert "Running order" not in pages.titles
+    result = report(out)
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert "Songs: 5" in lines
+    assert "Index pages: 0" in lines
+    assert lines == expected_report(reader, CAROLS)
+    assert len(pages.pages_of(TWELVE_T)) >= 2
+    assert f"  {TWELVE_T}: {len(pages.pages_of(TWELVE_T))} pages" in lines
 
 
 # Bad input.

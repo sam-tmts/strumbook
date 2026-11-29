@@ -11,9 +11,8 @@ chords and layout are ours, released under the repository's licence; they are no
 pathawks/Christmas-Songs, which has no copy of either.
 
 - **Ding Dong Merrily On High.** Words by George Ratcliffe Woodward (1924, published
-  before 1931) to a French dance tune from 1589. Its chorus is written out in full
-  after each of three verses, as identical `{start_of_chorus}` blocks, lines and chords
-  alike. It fits one page today.
-- **The Twelve Days Of Christmas.** A traditional English carol; the words are from the
-  18th century. All twelve cumulative verses are written out, so it runs to three pages
-  today.
+  before 1931; he died in 1934) to a French dance tune from 1589. Its chorus is written
+  out in full after each of three verses, as identical `{start_of_chorus}` blocks, lines
+  and chords alike. It fits one page today.
+- **The Twelve Days Of Christmas.** Traditional; first printed in 1780. All twelve
+  cumulative verses are written out, so it runs to three pages today.
