@@ -1,0 +1,105 @@
+"""Fit report: how many pages each song in a built book takes.
+
+A developer tool for measuring layout changes; users never see it. Run it as
+`make fit-report BOOK=path/to/book.pdf`.
+
+Songs are the top-level bookmarks that the Index (or a set list's Running order) links
+to, so title, set-break, reference and credits pages never count as songs.
+"""
+
+import logging
+import sys
+from pathlib import Path
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
+from pypdf.generic import ArrayObject
+
+CONTENTS = ("Index", "Running order")
+SECTIONS = ("Title", *CONTENTS, "Reference", "Credits")
+
+
+def _pages(n: int) -> str:
+    return f"{n} page" if n == 1 else f"{n} pages"
+
+
+def _linked_pages(reader: PdfReader, page_numbers: range) -> set[int]:
+    """The pages that links on the given pages point to, leaving out the link strip
+    along the foot of each page."""
+    targets = set()
+    for number in page_numbers:
+        strip_top = float(reader.pages[number].mediabox.height) / 4
+        for ref in reader.pages[number].get("/Annots", []):
+            annot = ref.get_object()
+            _, y0, _, y1 = (float(v) for v in annot["/Rect"])
+            if (y0 + y1) / 2 < strip_top:
+                continue
+            action = annot.get("/A")
+            dest = annot.get("/Dest", action.get_object().get("/D") if action else None)
+            if dest is None:
+                continue
+            dest = dest.get_object()
+            if isinstance(dest, ArrayObject):
+                targets.add(reader.get_page_number(dest[0].get_object()))
+            else:
+                named = reader.named_destinations[str(dest)]
+                targets.add(reader.get_destination_page_number(named))
+    return targets
+
+
+def report(reader: PdfReader) -> str:
+    top = [item for item in reader.outline if not isinstance(item, list)]
+    starts = [reader.get_destination_page_number(item) for item in top]
+    ends = starts[1:] + [len(reader.pages)]
+    # A list, not a dict: two songs may share a title.
+    spans = [
+        (item.title, range(s, e)) for item, s, e in zip(top, starts, ends, strict=True)
+    ]
+
+    index = next((r for t, r in spans if t == "Index"), range(0))
+    contents = [r for t, r in spans if t in CONTENTS]
+    if not contents:
+        raise ValueError("no Index or Running order bookmark")
+    linked = set().union(*(_linked_pages(reader, r) for r in contents))
+    songs = [(t, len(r)) for t, r in spans if t not in SECTIONS and r.start in linked]
+
+    one = sum(1 for _, n in songs if n == 1)
+    two = sum(1 for _, n in songs if n == 2)
+    more = sum(1 for _, n in songs if n >= 3)
+    over = [f"  {t}: {_pages(n)}" for t, n in songs if n > 1]
+    lines = [
+        f"Pages: {len(reader.pages)}",
+        f"Index pages: {len(index)}",
+        f"Songs: {len(songs)}",
+        f"  1 page: {one}",
+        f"  2 pages: {two}",
+        f"  3 or more pages: {more}",
+        "Over one page:" if over else "Over one page: none",
+        *over,
+    ]
+    return "\n".join(lines)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1:
+        print(
+            "error: give one built book: make fit-report BOOK=book.pdf", file=sys.stderr
+        )
+        return 2
+    logging.getLogger("pypdf").setLevel(logging.ERROR + 1)  # our own error says it
+    path = Path(argv[0])
+    if not path.is_file():
+        print(f"error: {path} doesn't exist: build the book first", file=sys.stderr)
+        return 1
+    try:
+        reader = PdfReader(path)
+        text = report(reader)
+    except (PdfReadError, ValueError, KeyError):
+        print(f"error: {path} isn't a book StrumBook built", file=sys.stderr)
+        return 1
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

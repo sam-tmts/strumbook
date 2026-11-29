@@ -54,6 +54,19 @@ number of warnings, which should be 0. It needs network access to github.com the
 time, so CI doesn't run it. A Claude Code sandbox can't write to the cache folder: run
 it in your own terminal.
 
+### Fit report
+
+`make fit-report BOOK=output/carols.pdf` counts the pages a built book gives each song:
+total pages, index pages, songs on one, two and three or more pages, and each song
+over one page. Use it to measure a layout change before and after, and quote the
+numbers in the PR. Songs are the bookmarks the Index or Running order links to, so
+set breaks, Reference and Credits don't count. The script is `scripts/fit_report.py`,
+outside the package. Run it on a private book only on your own machine: a PR may quote
+that book's totals, never its song names.
+
+The fixture carols include long songs for this: The Twelve Days of Christmas runs over
+a page, and Ding Dong Merrily on High repeats its chorus word for word.
+
 Tests never touch the network or the real cache: the `isolated_home` fixture points the
 cache at a temporary folder, and a local bare repository stands in for GitHub, through
 git's `insteadOf` setting in the environment.
