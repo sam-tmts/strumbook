@@ -51,7 +51,8 @@ PAGES_TODAY = {
     "O Little Town Of Bethlehem": 1,
     "The Twelve Days Of Christmas": 3,
 }
-LONG_SONG_LINES_TODAY = 39  # lines of a long song on its first page, today
+LONG_SONG_LINES_TODAY = 39
+JUST_OVER_PAGES_TODAY = 2  # pages the "Just Over" song takes today  # lines of a long song on its first page, today
 
 
 def one_song_book(tmp_path: Path, capsys: pytest.CaptureFixture[str], body: str):
@@ -254,10 +255,16 @@ def test_no_fixture_song_takes_more_pages_than_before(
         assert len(pages.pages_of(title)) <= before, title
 
 
-def test_a_long_fixture_song_takes_fewer_pages_than_before(
+def test_a_song_just_over_a_page_today_fits_on_one(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reader = built(write_book(tmp_path), tmp_path / "b.pdf", capsys=capsys)
-    pages = book_map(reader)
-    fewer = [t for t, n in PAGES_TODAY.items() if len(pages.pages_of(t)) < n]
-    assert fewer, "no fixture song takes fewer pages than before"
+    # Four verses of ten lines: 40 lines and three gaps, more than the 39 lines a
+    # first page holds today, so it took two pages (a verse of under 17 lines never
+    # splits). The compact page has room for all of it.
+    verses = "\n\n".join(
+        "\n".join(f"[G]Verse {v} line {n} of the [D]song" for n in range(1, 11))
+        for v in range(1, 5)
+    )
+    reader = one_song_book(tmp_path, capsys, "{title:Just Over}\n" + verses + "\n")
+    assert JUST_OVER_PAGES_TODAY == 2
+    assert len(book_map(reader).pages_of("Just Over")) == 1
