@@ -402,10 +402,16 @@
   #text(40pt, weight: "bold", data.title) \
   #if data.subtitle != "" { text(18pt, data.subtitle); linebreak() }
   #text(14pt, fill: muted, data.edition)
-  // The tuning, only in a book that has chord shapes in it.
-  #if data.chord_diagrams or data.reference_page {
+  // The song diagrams' tuning, only with diagrams, then any other tuning Reference
+  // has a chart for. Each chart names its own tuning, so without diagrams: no line.
+  #if data.chord_diagrams {
+    let named(t) = [#t.name ukulele (#t.letters)]
+    let others = if data.reference_page {
+      data.charts.filter(c => c.letters != data.tuning.letters)
+    } else { () }
     linebreak()
-    text(10pt, fill: muted)[Chord shapes: #data.tuning.name ukulele (#data.tuning.letters)]
+    text(10pt, fill: muted)[Chord shapes: #named(data.tuning)#if others != () [,
+      with #others.map(named).join[ and ] in the Reference]]
   }
   #notes-block(data.notes)
   #place(bottom + left, text(10pt, fill: muted)[Made with StrumBook])

@@ -61,8 +61,9 @@ Options, which override a StrumBook file's own settings:
   the word instead, so search finds the whole word.
 - `--tuning GCEA|DGBE`: the chord shapes in the diagrams and, unless
   `--reference-charts` says otherwise, on the Reference page, for a standard ukulele (`GCEA`, or `ukulele`; the default) or a baritone (`DGBE`, or
-  `baritone`), in any case. The chord names stay the same. The title page says which
-  tuning, when the book has diagrams or Reference pages.
+  `baritone`), in any case. The chord names stay the same. With diagrams on, the
+  title page says which tuning they're in, and names any other tuning the Reference
+  has a chart for.
 - `--slash-chords simplify|as-written`: `simplify` drops a slash chord's bass note
   when it's already in the chord, so `Am/C` prints as `Am`, but `C/B` stays. The
   default is `simplify` for GCEA, which has no real bass string, and `as-written` for
