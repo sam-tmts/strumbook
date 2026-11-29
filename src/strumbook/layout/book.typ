@@ -39,13 +39,16 @@
 // Chord names are outlined SVGs, so they never enter the text layer. Python
 // supplies each one's size, which saves Typst measuring them. A shared diagram's
 // label ("Am · Am/C · Am/E") shrinks to fit the diagram's width.
-#let diagram-w = 15mm
-#let images(style, max-w) = data.chords.at(style).pairs().map(((name, f)) => (
+// Song diagrams are drawn at `song-scale` of the Reference charts' size, so the lyrics
+// get the width; their labels shrink less, to stay readable (about 6.3pt).
+#let diagram-w = 8.5mm
+#let song-scale = 8.5 / 15
+#let images(style, max-w, size: 1) = data.chords.at(style).pairs().map(((name, f)) => (
   name,
-  image(bytes(f.svg), format: "svg", width: calc.min(f.w * 1pt, max-w)),
+  image(bytes(f.svg), format: "svg", width: calc.min(f.w * size * 1pt, max-w)),
 )).to-dict()
 #let inline-images = images("inline", page-w)
-#let label-images = images("label", diagram-w)
+#let label-images = images("label", diagram-w, size: 0.7)
 // Inline SVGs run from cap height to baseline at 9.5pt, so their height gives the
 // font's cap-height ratio; the lyric's capitals are that ratio of the body size.
 #let lyric-cap = if data.chords.inline.len() > 0 {
@@ -113,15 +116,15 @@
 }
 
 #let chord-box(d) = box(width: diagram-w, align(center, stack(
-  spacing: 2mm,
+  spacing: 1.2mm,
   label-images.at(d.label),
-  diagram(d.frets),
+  scale(song-scale * 100%, reflow: true, diagram(d.frets)),
 )))
 
 #let diagram-column(song, cols) = stack(
   spacing: 3mm,
   align(center, text(7.5pt, fill: muted, tracking: 0.12em, data.tuning.letters)),
-  grid(columns: cols, column-gutter: 2mm, row-gutter: 4.5mm, ..song.diagrams.map(chord-box)),
+  grid(columns: cols, column-gutter: 2mm, row-gutter: 3mm, ..song.diagrams.map(chord-box)),
 )
 
 // ---------- link strip ----------
