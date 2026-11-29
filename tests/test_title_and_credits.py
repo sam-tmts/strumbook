@@ -128,9 +128,9 @@ def test_about_page_says_how_the_book_was_made_with_links(
     assert "ABOUT THIS BOOK How it was made" in about
     assert "Words and music" not in about
     today = date.today()  # this can flake only if the build runs over midnight
-    assert f"StrumBook built this book on {today.day} {today:%B %Y}" in about
-    assert "Typst laid out the pages" in about
-    assert "Atkinson Hyperlegible set the words" in about
+    assert f"StrumBook Built this book on {today.day} {today:%B %Y}" in about
+    assert "Typst Laid out the pages" in about
+    assert "Atkinson Hyperlegible Set the words" in about
     for address in ["github.com/sam-tmts/strumbook", "brailleinstitute.org/freefont"]:
         assert address in about
     assert "https://" not in about

@@ -439,14 +439,14 @@
     ]
   }
   let made = (
-    ("StrumBook", "built this book on " + data.built, "https://github.com/sam-tmts/strumbook"),
-    ("Typst", "laid out the pages", "https://typst.app"),
-    ("Atkinson Hyperlegible", "set the words, in the Braille Institute's typeface made to be easy to read",
+    ("StrumBook", "Built this book on " + data.built, "https://github.com/sam-tmts/strumbook"),
+    ("Typst", "Laid out the pages", "https://typst.app"),
+    ("Atkinson Hyperlegible", "Set the words, in the Braille Institute's typeface made to be easy to read",
       "https://www.brailleinstitute.org/freefont/"),
   )
   // Every source, by name; only a public link is shown, never a git address.
   for s in data.sources {
-    made.push((s.name, "songs from this collection", if s.link != "" { s.link }))
+    made.push((s.name, "Songs from this collection", if s.link != "" { s.link }))
   }
   let address(url) = url.trim("https://", at: start).trim("http://", at: start).trim("/", at: end)
   section-page[
