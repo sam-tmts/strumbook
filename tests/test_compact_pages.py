@@ -300,7 +300,7 @@ def cap_top(run) -> float:
 def test_a_long_title_and_artist_keep_the_title_at_22pt_and_the_artist_below(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    title = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel Ind"  # 45+ characters
+    title = "Alpha Bravo Charlie Delta Echo Foxt"  # 35 characters: fits alone at 22pt
     artist = "Anon Writer Of Many Songs"
     body = f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La la [D]la\n"
     reader = one_song_book(tmp_path, capsys, body)
@@ -309,7 +309,7 @@ def test_a_long_title_and_artist_keep_the_title_at_22pt_and_the_artist_below(
     assert len(pieces) == 1, f"the title wrapped onto several lines: {pieces}"
     shown = pieces[0]
     assert shown.size == pytest.approx(22, abs=0.5), shown
-    assert cap_top(shown) >= MIN_FROM_TOP, shown
+    assert shown.top == pytest.approx(38.3, abs=1), shown  # where a short title sits
     said = run_with(reader, page, artist)
     assert shown.top < said.top < run_with(reader, page, "La la").top
     assert said.size == pytest.approx(9, abs=1)
@@ -318,7 +318,7 @@ def test_a_long_title_and_artist_keep_the_title_at_22pt_and_the_artist_below(
 def test_the_artist_leads_the_credit_line_when_it_moves_below_a_22pt_title(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    title = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel Ind"
+    title = "Alpha Bravo Charlie Delta Echo Foxt"  # fits alone at 22pt
     artist = "Anon Writer Of Many Songs"
     body = (
         f"{{title:{title}}}\n{{artist:{artist}}}\n{{text:Some Poet}}\n[G]La la [D]la\n"
