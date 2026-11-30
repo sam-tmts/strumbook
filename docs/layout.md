@@ -120,7 +120,7 @@ Margins, page number and strip are as on [every page](#every-page).
   chord for chord can print as its label alone, beside the rule. Each song has a
   switch for this; it's off for every song until the progressive fit ([#48]) turns it
   on where a song needs it, because some players like the words in front of them. A
-  blank line inside a chorus currently splits it in two ([#59]).
+  blank line inside a chorus leaves a small gap in it ([#59]).
 
 ### The chord diagram column
 
