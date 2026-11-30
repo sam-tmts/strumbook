@@ -58,7 +58,10 @@ it in your own terminal.
 
 `make fit-report BOOK=output/carols.pdf` counts the pages a built book gives each song:
 total pages, index pages, songs on one, two and three or more pages, and each song
-over one page. Use it to measure a layout change before and after, and quote the
+over one page. Then it counts the songs at each step of the
+[fit](layout.md#fitting-a-song-on-one-page) and names those past step 0, from the
+book's `fit.json` attachment (a book built before the fit says `Fit: not recorded`).
+Use it to measure a layout change before and after, and quote the
 numbers in the PR. Songs are the bookmarks the Index or Running order links to (with
 the index off, every song's bookmark), so set breaks, Reference and Credits don't count. The script is `scripts/fit_report.py`,
 outside the package. Run it on a private book only on your own machine: a PR may quote

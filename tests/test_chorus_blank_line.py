@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from pdf_helpers import book_map, run_with, runs_on
 from pypdf import PdfReader
-from test_chorus_collapse import collapsed_pdf, flat
+from test_chorus_collapse import collapsed_pdf, flat, write_song
 
 from strumbook.chordpro import Segment, read_song
 from strumbook.cli import main
@@ -197,12 +197,24 @@ def test_extra_blank_lines_in_a_repeat_still_make_it_a_repeat(tmp_path: Path) ->
     assert repeats(tmp_path, f"{a}\n{b}") == [False, True]
 
 
-def test_an_exact_repeat_gives_one_marker_not_two(tmp_path: Path) -> None:
+# Lines of filler that take each song to step 3 or 4 (see test_chorus_collapse.py).
+SPLIT_PAD = 42
+HALF_PAD = 42
+
+
+def test_an_exact_repeat_gives_one_marker_not_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     same = chorus_text("[G]Sing a Zorbo", "", "[D]Sing a Wombat")
-    folder = one_song_folder(
-        tmp_path, "Split Refrain", f"[G]Verse one\n\n{same}\n[G]Verse two\n\n{same}"
+    write_song(
+        tmp_path / "songs",
+        "Split Refrain",
+        f"[G]Verse one\n\n{same}\n[G]Verse two\n\n{same}",
+        SPLIT_PAD,
     )
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Split Refrain")
+    reader = collapsed_pdf(
+        tmp_path / "songs", tmp_path / "b.pdf", capsys, "Split Refrain"
+    )
     text = flat([reader.pages[n] for n in book_map(reader).pages_of("Split Refrain")])
     assert text.count("Zorbo") == 1
     assert text.count("Wombat") == 1
@@ -210,12 +222,16 @@ def test_an_exact_repeat_gives_one_marker_not_two(tmp_path: Path) -> None:
 
 
 def test_a_repeat_that_differs_in_one_half_stays_in_full_in_the_pdf(
-    tmp_path: Path,
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     first = chorus_text("[G]Sing a Zorbo", "", "[D]Sing a Wombat")
     third = chorus_text("[G]Sing a Zorbo", "", "[D]Sing a Quokka")
-    folder = one_song_folder(tmp_path, "Half Change", f"{first}\n[G]Verse\n\n{third}")
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Half Change")
+    write_song(
+        tmp_path / "songs", "Half Change", f"{first}\n[G]Verse\n\n{third}", HALF_PAD
+    )
+    reader = collapsed_pdf(
+        tmp_path / "songs", tmp_path / "b.pdf", capsys, "Half Change"
+    )
     text = flat([reader.pages[n] for n in book_map(reader).pages_of("Half Change")])
     assert text.count("Zorbo") == 2
     assert text.count("Chorus") == 2
@@ -327,17 +343,22 @@ def flat_text(reader: PdfReader, page: int) -> str:
 
 def chorus_page_counts(tmp_path: Path, name: str, gaps: list[int]) -> list[int]:
     """How many of a 15-lyric-line chorus's lines are on each page of the song, when
-    four 8-line verses leave too little room for it on their page."""
-    verses = "\n\n".join(
-        "\n".join(f"Filler {v}{i} words" for i in range(8)) for v in "abcd"
-    )
+    four 8-line verses leave too little room for it on their page. Twenty-four more
+    lines follow it, so that the song fits on one page at no step of the fit (#48)
+    and stays at step 0."""
+
+    def verses(letters: str) -> str:
+        return "\n\n".join(
+            "\n".join(f"Filler {v}{i} words" for i in range(8)) for v in letters
+        )
+
     lines = [f"Chorus line {i:02d}" for i in range(15)]
     for at in gaps:
         lines.insert(at, "")
     folder = one_song_folder(
         tmp_path / name,
         name,
-        f"{verses}\n\n" + chorus_text(*lines),
+        f"{verses('abcd')}\n\n" + chorus_text(*lines) + f"\n{verses('efg')}\n",
     )
     reader = build(folder, tmp_path / f"{name}.pdf")
     return [

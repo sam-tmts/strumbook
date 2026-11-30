@@ -7,6 +7,7 @@ import pytest
 from pdf_helpers import FIXTURES, STRIP_CELLS, book_map, split_links, text_of
 from pypdf import PdfReader
 
+from strumbook.book import MAX_DIAGRAMS, group_diagrams
 from strumbook.cli import main
 
 SONGS = [
@@ -261,8 +262,10 @@ def test_renderer_drops_diagrams_by_rule_1(
 ) -> None:
     # The diagram column is headed "GCEA" in real text, so it marks the column.
     songs = tmp_path / "songs"
-    nine = "[C]a [D]b [E]c [F]d [G]e [A]f [B]g [Am]h [Dm]i\n"
-    verses = "\n".join(nine * 4 for _ in range(12))
+    chords = ["C", "D", "E", "F", "G", "A", "B", "Am", "Bm", "Dm", "Em", "Fm", "Gm"]
+    assert len(group_diagrams(chords)) > MAX_DIAGRAMS  # one more than the most
+    line = " ".join(f"[{c}]{'abcdefghijklm'[i]}" for i, c in enumerate(chords)) + "\n"
+    verses = "\n".join(line * 4 for _ in range(20))  # too long for any step
     write_song(songs, "long", "{title:Long Tune}\n" + verses)
     write_song(songs, "short", "{title:Short Tune}\n[C]a [F]b [G]c\n")
     out = tmp_path / "book.pdf"

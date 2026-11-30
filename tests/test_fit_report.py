@@ -43,6 +43,13 @@ def report(*args: str | Path) -> subprocess.CompletedProcess[str]:
     )
 
 
+def page_lines(stdout: str) -> list[str]:
+    """The report's page lines: what it said before #48 added the fit's lines."""
+    lines = stdout.splitlines()
+    fit = [n for n, line in enumerate(lines) if line.startswith("Fit:")]
+    return lines[: fit[0]] if fit else lines
+
+
 def expected_report(reader: PdfReader, songs: list[str]) -> list[str]:
     """The report's lines, worked out from the bookmarks and the known song titles."""
     pages = book_map(reader)
@@ -74,13 +81,14 @@ def sets(first: list[str], second: list[str], spares: list[str]) -> str:
 # The new fixture songs.
 
 
-def test_the_twelve_days_runs_over_a_page_with_todays_layout(
+def test_the_twelve_days_runs_over_a_page_at_every_step_but_emmanuel_does_not(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = built(write_book(tmp_path), tmp_path / "book.pdf", capsys=capsys)
     pages = book_map(reader)
     assert len(pages.pages_of(TWELVE_T)) >= 2
-    assert len(pages.pages_of("O Come, O Come, Emmanuel")) >= 2  # as before
+    # Emmanuel ran over a page too, until the progressive fit (#48) found room for it.
+    assert len(pages.pages_of("O Come, O Come, Emmanuel")) == 1
 
 
 def test_ding_dong_repeats_its_chorus_word_for_word_several_times() -> None:
@@ -101,7 +109,7 @@ def test_the_totals_match_the_built_carol_book(
     result = report(out)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
-    assert result.stdout.splitlines() == expected_report(reader, CAROLS)
+    assert page_lines(result.stdout) == expected_report(reader, CAROLS)
 
 
 def test_songs_over_one_page_are_listed_with_their_page_counts_in_book_order(
@@ -110,7 +118,7 @@ def test_songs_over_one_page_are_listed_with_their_page_counts_in_book_order(
     out = tmp_path / "carols.pdf"
     reader = built(write_book(tmp_path), out, capsys=capsys)
     pages = book_map(reader)
-    lines = report(out).stdout.splitlines()
+    lines = page_lines(report(out).stdout)
     heading = lines.index("Over one page:")
     listed = lines[heading + 1 :]
     assert listed  # the fixtures include songs that run over
@@ -129,7 +137,7 @@ def test_a_book_with_no_song_over_a_page_says_none(
     reader = built(book, out, capsys=capsys)
     result = report(out)
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = page_lines(result.stdout)
     assert lines == expected_report(reader, [CAROLS[0], DING_T])
     assert lines[-1] == "Over one page: none"
     assert "Over one page:" not in lines
@@ -152,7 +160,7 @@ def test_set_break_pages_are_not_counted_as_songs(
     assert len(played) == 5
     result = report(out)
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = page_lines(result.stdout)
     assert lines == expected_report(reader, played)
     assert "Songs: 5" in lines
     assert not any("Set 1" in line or "Running order" in line for line in lines)
@@ -175,7 +183,7 @@ def test_a_set_list_with_an_index_reports_the_index_pages(
         if t not in NOT_SONGS | {"Set 1", "Set 2", "Spares and encores"}
     ]
     assert len(played) == 4
-    assert report(out).stdout.splitlines() == expected_report(reader, played)
+    assert page_lines(report(out).stdout) == expected_report(reader, played)
 
 
 def test_a_set_list_with_the_link_strip_on_does_not_count_set_breaks(
@@ -197,7 +205,7 @@ def test_a_set_list_with_the_link_strip_on_does_not_count_set_breaks(
         if t not in NOT_SONGS | {"Set 1", "Set 2", "Spares and encores"}
     ]
     assert len(played) == 5
-    lines = report(out).stdout.splitlines()
+    lines = page_lines(report(out).stdout)
     assert "Songs: 5" in lines
     assert lines == expected_report(reader, played)
 
@@ -228,7 +236,7 @@ def test_a_full_contents_page_counts_every_song(
     assert len(pages.pages_of("Index")) >= 2  # the index fills page after page
     result = report(out)
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = page_lines(result.stdout)
     assert "Songs: 120" in lines
     assert lines == expected_report(reader, titles)
 
@@ -244,7 +252,7 @@ def test_a_song_library_with_the_index_off_still_reports(
     assert "Running order" not in pages.titles
     result = report(out)
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = page_lines(result.stdout)
     assert "Songs: 5" in lines
     assert "Index pages: 0" in lines
     assert lines == expected_report(reader, CAROLS)

@@ -6,8 +6,12 @@ A developer tool for measuring layout changes; users never see it. Run it as
 Songs are the top-level bookmarks that the Index (or a set list's Running order) links
 to, so title, set-break, reference and credits pages never count as songs. A book with
 neither has no set breaks, so every bookmark but Title, Reference and Credits is a song.
+
+Each song's fit step (ADR-0004) comes from the book's `fit.json` attachment, in book
+order; a book built before the fit has none.
 """
 
+import json
 import logging
 import sys
 from pathlib import Path
@@ -17,6 +21,7 @@ from pypdf.errors import PdfReadError
 from pypdf.generic import ArrayObject
 
 CONTENTS = ("Index", "Running order")
+STEPS = 5  # the fit's steps, 0 to 4: `fit-steps` in layout/book.typ (more if a book has them)
 SECTIONS = ("Title", *CONTENTS, "Reference", "Credits")
 
 
@@ -73,6 +78,7 @@ def report(reader: PdfReader) -> str:
     two = sum(1 for _, n in songs if n == 2)
     more = sum(1 for _, n in songs if n >= 3)
     over = [f"  {t}: {_pages(n)}" for t, n in songs if n > 1]
+    steps = _steps(reader)
     lines = [
         f"Pages: {len(reader.pages)}",
         f"Index pages: {len(index)}",
@@ -83,7 +89,31 @@ def report(reader: PdfReader) -> str:
         "Over one page:" if over else "Over one page: none",
         *over,
     ]
+    if steps is None:
+        lines.append("Fit: not recorded")
+    elif len(steps) != len(songs):
+        lines.append(
+            f"Fit: recorded for {len(steps)} songs, but the book has {len(songs)}"
+        )
+    else:
+        past = [f"  {t}: step {k}" for (t, _), k in zip(songs, steps, strict=True) if k]
+        shown = max(STEPS, max(steps, default=0) + 1)
+        lines += [
+            "Fit:",
+            *(f"  step {k}: {steps.count(k)}" for k in range(shown)),
+            "Past step 0:" if past else "Past step 0: none",
+            *past,
+        ]
     return "\n".join(lines)
+
+
+def _steps(reader: PdfReader) -> list[int] | None:
+    """Each song's fit step, in book order, or None if the book doesn't record them."""
+    try:
+        steps = json.loads(reader.attachments["fit.json"][0])
+    except (KeyError, IndexError, ValueError):
+        return None
+    return steps
 
 
 def main(argv: list[str]) -> int:

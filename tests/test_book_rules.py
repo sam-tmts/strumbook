@@ -2,9 +2,7 @@
 
 from pathlib import Path
 
-import pytest
-
-from strumbook.book import group_diagrams, read_book, show_diagrams
+from strumbook.book import MAX_DIAGRAMS, choose_fit, group_diagrams, read_book
 from strumbook.chords import shape
 
 
@@ -18,26 +16,6 @@ def test_songs_sort_by_title_ignoring_case_and_accents(tmp_path: Path) -> None:
         "10 Green Bottles", "Apple", "banana", "cherry", "Éclair",
     ]  # fmt: skip
     assert [s.letter for s in book.songs] == ["#", "A", "B", "C", "E"]
-
-
-@pytest.mark.parametrize(
-    ("diagrams", "pages_with", "pages_without", "expected"),
-    [
-        (9, 1, 1, True),  # more than 8 but fits on one page with them
-        (9, 2, 1, False),  # rule 1: more than 8 and does not fit on one page
-        (9, 2, 2, False),  # rule 1 again
-        (8, 2, 2, True),  # 8 is not "more than 8"; the song needs 2 pages anyway
-        (3, 2, 2, True),
-        (3, 2, 1, False),  # rule 2: diagrams push a one-page song onto two
-        (8, 2, 1, False),  # rule 2 applies at 8 too
-        (3, 1, 1, True),
-        (0, 1, 1, True),
-    ],
-)
-def test_show_diagrams_rules(
-    diagrams: int, pages_with: int, pages_without: int, expected: bool
-) -> None:
-    assert show_diagrams(diagrams, pages_with, pages_without) is expected
 
 
 def test_chords_with_the_same_fingering_share_one_diagram() -> None:
@@ -63,11 +41,14 @@ def test_chords_without_a_shape_are_left_out() -> None:
 
 
 def test_shared_diagrams_count_once_when_applying_the_rules() -> None:
-    # O Little Town's nine chord names are eight distinct fingerings.
-    names = ["D", "G", "A7", "B7", "Em", "A", "Bm", "F#", "D/A"]
+    # Fifteen chord names, but slash chords share the fingering of their base chord:
+    # twelve diagrams, which is no more than the most.
+    names = ["C", "D", "E", "F", "G", "A", "B", "Am", "Bm", "Dm", "Em", "Fm"]
+    names += ["D/A", "Am/C", "Am/E"]
     diagrams = group_diagrams(names)
-    assert len(diagrams) == 8
-    assert show_diagrams(len(diagrams), 2, 2) is True
+    assert len(names) > MAX_DIAGRAMS
+    assert len(diagrams) == MAX_DIAGRAMS == 12
+    assert choose_fit(len(diagrams), {(0, True): 2, (0, False): 2}) == (0, True)
 
 
 def test_shape_is_frets_for_strings_g_c_e_a() -> None:

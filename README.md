@@ -74,11 +74,13 @@ Options, which override a StrumBook file's own settings:
 - `--pdf-tags on|off`: tags help screen readers but make the PDF about twice the
   size (about 30 MB for 500 songs); `off` gives a smaller file.
 
-To avoid page turns, a song drops its diagram column if the diagrams would push it onto
-a second page, or if it has more than 8 diagrams and needs more than one page anyway.
-The chord names in the lyrics always stay. StrumBook warns about ChordPro directives
-it doesn't know and, when the book has diagrams, about chords it has no diagram for. Chords are played as written:
-`{capo}` is ignored.
+To avoid page turns, StrumBook fits each song on one page if it can, changing as
+little as it must: first closer lines, then smaller text (never below 11.5pt), then
+repeated choruses printed as just their label. Only then does a song drop its diagram
+column, which it also drops if it has more than 12 diagrams and needs more than one
+page anyway. The chord names in the lyrics always stay. StrumBook warns about ChordPro
+directives it doesn't know and, when the book has diagrams, about chords it has no
+diagram for. Chords are played as written: `{capo}` is ignored.
 
 To see a full book, `make christmas` builds all 28 carols from
 [Christmas Songs](https://github.com/pathawks/Christmas-Songs) into
