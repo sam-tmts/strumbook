@@ -73,6 +73,33 @@ def _definition(path: Path, name: str) -> str | None:
     return re.sub(comment, "", line).strip()
 
 
+def _has_token_run(fragment: str, actual: str) -> bool:
+    """The fragment appears whole: not inside a longer number, word or name."""
+    pattern = rf"(?<![\w.-]){re.escape(fragment)}(?![\w.-])"
+    return re.search(pattern, actual) is not None
+
+
+def _mm(path: Path, name: str) -> float:
+    value = _definition(path, name) or ""
+    match = re.fullmatch(r"([\d.]+)(mm|pt)", value)
+    assert match, f"{name} in {path.name} is `{value}`, not a plain mm or pt length"
+    return float(match[1]) * (25.4 / 72 if match[2] == "pt" else 1)
+
+
+def test_layout_doc_index_rows_is_worked_out_from_the_code() -> None:
+    book = SRC / "layout" / "book.typ"
+    free = (
+        297 - _mm(book, "index-top") - _mm(book, "bottom-m") - _mm(book, "index-head-h")
+    )
+    expected = str(int(free // _mm(book, "index-row-h")))
+    rows = [row for row in _rows() if len(row) == 4 and row[0] == "`index-rows`"]
+    assert rows, "docs/layout.md has no `index-rows` row"
+    assert re.match(rf"{expected}(?![\w.])", rows[0][2]), (
+        f"docs/layout.md says `index-rows` is {rows[0][2]!r}, "
+        f"but the layout works out to {expected} rows per column"
+    )
+
+
 def test_layout_doc_has_tables_of_values() -> None:
     rows = _rows()
     assert len(rows) >= MIN_ROWS, (
@@ -114,7 +141,7 @@ def test_layout_doc_values_match_the_code() -> None:
             )
             continue
         for fragment in _ticks(value_cell):
-            if fragment not in actual:
+            if not _has_token_run(fragment, actual):
                 problems.append(
                     f"docs/layout.md says `{name}` is `{fragment}`, but {where} has `{actual}`"
                 )
