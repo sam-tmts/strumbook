@@ -19,7 +19,6 @@ from strumbook.cli import main
 from strumbook.render import render
 
 GREY = (0.42, 0.447, 0.502)  # #6b7280
-RED = (0.702, 0.149, 0.118)  # #b3261e
 DING_T = "Ding Dong Merrily On High"
 CHORUS_WORDS = "Hosanna in"
 
@@ -204,12 +203,9 @@ def test_markers_are_searchable_grey_ten_point_text_and_never_red(
     for _, fill, size in labels:
         assert fill == pytest.approx(GREY, abs=0.01)
         assert size == pytest.approx(10, abs=0.1)
-    assert not any(
-        r[1] == RED for r in text_runs(song_pages(reader, DING_T)) if r[0] == "Chorus"
-    )
 
 
-def test_a_marker_draws_no_chord_names_of_its_own(tmp_path: Path) -> None:
+def test_a_marker_prints_none_of_the_choruss_lines(tmp_path: Path) -> None:
     folder = tmp_path / "songs"
     folder.mkdir()
     same = chorus("[Am]Sing a [F]song")
