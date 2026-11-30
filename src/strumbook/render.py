@@ -1,7 +1,7 @@
 """The Typst page renderer, the only code that knows about Typst.
 
-Three passes, all offline: outline the chord names to SVG, measure each song with and
-without its diagrams to apply the diagram rules, then compile the book once.
+Three passes, all offline: outline the chord names to SVG, measure each song at every
+step of the fit, with and without its diagrams (ADR-0004), then compile the book once.
 """
 
 import json
@@ -15,11 +15,11 @@ from strumbook.book import (
     Book,
     BookSong,
     BuildError,
+    choose_fit,
     chord_chart,
     chorus_repeats,
     diagram_columns,
     group_diagrams,
-    show_diagrams,
     sort_key,
 )
 from strumbook.chords import SLASH_DEFAULTS, TUNING_NAMES, chord_notes, simplify_slash
@@ -94,13 +94,15 @@ def render(
             ),
             "label": _outline(sorted(labels), style="label"),
         }
-        spans = _measure(data)
+        pages = _measure(data)
         for song in songs:
-            n = len(song["diagrams"])
-            with_, without = spans[song["id"], "-with"], spans[song["id"], "-without"]
-            song["show_diagrams"] = settings["chords"] and show_diagrams(
-                n, with_, without
+            # An option to turn the fit off would go here: step 0 only, keeping
+            # today's diagram rules, by passing just the step-0 entries of `pages`.
+            song["step"], song["show_diagrams"] = choose_fit(
+                len(song["diagrams"]), pages[song["id"]]
             )
+        # Read back by scripts/fit_report.py: each song's step, in book order.
+        data["fit"] = json.dumps([song["step"] for song in songs])
         pdf = typst.compile(
             str(LAYOUT / "book.typ"),
             sys_inputs={"data": json.dumps(data)},
@@ -128,9 +130,6 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
     blocks = []
     repeats = chorus_repeats(song.blocks)
     for block, repeat in zip(song.blocks, repeats, strict=True):
-        if repeat and book_song.collapse_choruses:
-            blocks.append({"chorus": True, "repeat": True, "lines": []})
-            continue
         lines = []
         for line in block.lines:
             segments = []
@@ -143,7 +142,7 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
                 chord = printed(seg.chord)
                 segments.append({"chord": chord, "text": seg.text, "mid": mid})
             lines.append(segments)
-        blocks.append({"chorus": block.chorus, "repeat": False, "lines": lines})
+        blocks.append({"chorus": block.chorus, "repeat": repeat, "lines": lines})
     return {
         "id": book_song.id,
         "title": song.title,
@@ -151,6 +150,7 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
         "credit": song.credit_line,
         "key": book_song.letter,  # the strip cell this song lights up
         "blocks": blocks,
+        "collapse": book_song.collapse_choruses,  # at every step, not just the fit's
         "diagrams": [_diagram_data(d) for d in diagrams],
         "diagram_columns": diagram_columns(len(diagrams)),
     }
@@ -262,9 +262,9 @@ def _outline(names: list[str], style: str = "inline") -> dict[str, dict]:
     return result
 
 
-def _measure(data: dict) -> dict[tuple[str, str], int]:
-    """Page spans of each song with ("-with") and without
-    ("-without") its diagrams."""
+def _measure(data: dict) -> dict[str, dict[tuple[int, bool], int]]:
+    """Each song's page count at each (step, with diagrams) layout, by song id. A
+    song with no diagram column to try is measured without one only."""
     marks = typst.query(
         str(LAYOUT / "book.typ"),
         "<pages>",
@@ -272,6 +272,7 @@ def _measure(data: dict) -> dict[tuple[str, str], int]:
         sys_inputs={"data": json.dumps(data), "mode": "measure"},
         **_OPTIONS,
     )
-    return {
-        (m["id"], m["variant"]): m["last"] - m["first"] + 1 for m in json.loads(marks)
-    }
+    pages: dict[str, dict[tuple[int, bool], int]] = {}
+    for m in json.loads(marks):
+        pages.setdefault(m["id"], {})[m["step"], m["with"]] = m["last"] - m["first"] + 1
+    return pages

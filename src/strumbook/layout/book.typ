@@ -4,8 +4,8 @@
 // list: title page, running order, then each set's break page and songs; the index,
 // Reference and credits are optional.
 // All content arrives as JSON in sys.inputs.data, from strumbook/render.py.
-// In "measure" mode it lays out each song with and without diagrams,
-// and reports their page spans as <pages> metadata for render.py to read back.
+// In "measure" mode it lays out each song at every step of the fit, with and without
+// diagrams, and reports their page spans as <pages> metadata for render.py to read back.
 #let data = json(bytes(sys.inputs.data))
 #let measuring = sys.inputs.at("mode", default: "book") == "measure"
 
@@ -16,6 +16,7 @@
 #let rule = rgb("#e3e5e8")
 
 #let body-size = 13pt
+#let body-leading = 0.65em
 #let page-w = 210mm
 #let side = 16mm
 #let top-m = 19mm // song pages: the title line sits in the header, above this
@@ -30,7 +31,9 @@
 #set text(
   font: ("Atkinson Hyperlegible", "Libertinus Serif"), size: body-size, fill: ink, lang: "en",
 )
-#set par(leading: 0.65em, spacing: if float-mid { 1.15em } else { 0.65em })
+// Lines in a paragraph are `leading` apart; lyric lines are paragraphs of their own.
+#let line-gaps(leading) = (leading: leading, spacing: if float-mid { leading + 0.5em } else { leading })
+#set par(..line-gaps(body-leading))
 // Headings exist for bookmarks and link targets; titles are drawn by hand.
 #show heading: none
 
@@ -48,12 +51,17 @@
   name,
   image(bytes(f.svg), format: "svg", width: calc.min(f.w * size * 1pt, max-w)),
 )).to-dict()
-#let inline-images = images("inline", page-w)
 #let label-images = images("label", diagram-w, size: 0.7)
+// `x` points at body-size, scaled with the lyrics when the fit makes them smaller.
+#let at-size(x) = x / body-size.pt() * 1em
+#let inline-images = data.chords.inline.pairs().map(((name, f)) => (
+  name,
+  image(bytes(f.svg), format: "svg", width: at-size(f.w)),
+)).to-dict()
 // Inline SVGs run from cap height to baseline at 9.5pt, so their height gives the
-// font's cap-height ratio; the lyric's capitals are that ratio of the body size.
+// font's cap-height ratio; the lyric's capitals are that ratio of the lyric size.
 #let lyric-cap = if data.chords.inline.len() > 0 {
-  body-size * data.chords.inline.values().first().h / 9.5
+  1em * data.chords.inline.values().first().h / 9.5
 } else { 0pt }
 
 // ---------- song text ----------
@@ -67,7 +75,7 @@
   if mid and float-mid {
     box(width: 0pt, place(bottom + center, dy: -lyric-cap - 1.5pt, img))
   } else {
-    box(baseline: -(lyric-cap - f.h * 1pt), img)
+    box(baseline: -(lyric-cap - at-size(f.h)), img)
     h(0.18em)
   }
 }
@@ -85,15 +93,15 @@
 #let block-gap = (if float-mid { 2em } else { 1.2em }) - 3pt
 // A verse or chorus stays on one page, unless it's too long to fit on one.
 #let max-unbroken-lines = 16
-#let chorus-label = text(10pt, style: "italic", fill: muted)[Chorus]
+#let chorus-label = text(at-size(10), style: "italic", fill: muted)[Chorus]
 #let chorus-rule(body) = block(stroke: (left: 2pt + rule), inset: (left: 10pt, y: 2pt), body)
 // A repeated chorus, collapsed: its label alone, beside the chorus rule.
 #let chorus-marker = chorus-rule(chorus-label)
-#let verse(b) = {
+#let verse(b, collapse) = {
   let body = b.lines.map(lyric-line).join()
   // Count lyric lines only: a chorus's gaps (#59) don't count.
   let breakable = b.lines.filter(l => l.len() > 0).len() > max-unbroken-lines
-  block(breakable: breakable, above: block-gap, below: block-gap, if b.repeat {
+  block(breakable: breakable, above: block-gap, below: block-gap, if b.repeat and collapse {
     chorus-marker
   } else if b.chorus {
     chorus-rule({
@@ -192,16 +200,31 @@
 }
 
 // Reports a page span to render.py in measure mode.
-#let report(id, variant, start) = if measuring {
+#let report(id, step, with, start) = if measuring {
   context [#metadata((
     id: id,
-    variant: variant,
+    step: step,
+    with: with,
     first: locate(start).page(),
     last: here().page(),
   )) <pages>]
 }
 
 // ---------- song page ---------- (docs/layout.md, "Song page")
+
+// The fit (docs/layout.md, "Fitting a song on one page"; ADR-0004): each song is set
+// at the first step at which it fits on one page, which render.py measures. A step
+// sets the lyrics' size and spacing, and whether repeated choruses collapse.
+#let small-size = 12pt
+#let smallest-size = 11.5pt // never smaller
+#let tight-leading = 0.485em // 15pt baseline to baseline at body-size
+#let fit-steps = (
+  (size: body-size, leading: body-leading, collapse: false), // 0: about 17.1pt apart
+  (size: body-size, leading: tight-leading, collapse: false), // 1: 15pt
+  (size: small-size, leading: tight-leading, collapse: false), // 2: about 13.8pt
+  (size: small-size, leading: tight-leading, collapse: true), // 3: and chorus collapse
+  (size: smallest-size, leading: tight-leading, collapse: true), // 4: about 13.3pt
+)
 
 // The title line: the title at 22pt, then the artist or "(continued)" at half its
 // size. The header has room for one line only, so an artist that doesn't fit moves
@@ -215,7 +238,8 @@
 }
 #let artist-on-title-line(song) = song.artist != "" and title-size(song.title, song.artist) >= 22pt
 
-#let song-page(song, show-diagrams, variant) = {
+#let song-page(song, show-diagrams, step, variant) = {
+  let fit = fit-steps.at(step)
   let key = song.id + variant
   let start = label("song-" + key)
   let end = label("end-" + key)
@@ -273,9 +297,11 @@
         block(above: 0pt, text(9pt, fill: muted, artist + sep) + credit)
       }
     }
-    #for b in song.blocks { verse(b) }
+    #set text(fit.size)
+    #set par(..line-gaps(fit.leading))
+    #for b in song.blocks { verse(b, song.collapse or fit.collapse) }
     #metadata(none) #end
-    #report(song.id, variant, start)
+    #report(song.id, step, show-diagrams, start)
   ]
 }
 
@@ -569,17 +595,24 @@
 
 #if measuring {
   for song in data.songs {
-    song-page(song, true, "-with")
-    song-page(song, false, "-without")
+    let column = data.chord_diagrams and song.diagrams.len() > 0
+    for step in range(fit-steps.len()) {
+      for with in if column { (true, false) } else { (false,) } {
+        song-page(song, with, step, "-" + str(step) + if with { "-with" } else { "-without" })
+      }
+    }
   }
 } else {
+  // Each song's step, for scripts/fit_report.py.
+  pdf.attach("fit.json", bytes(data.fit), mime-type: "application/json",
+    description: "The fit step StrumBook set each song at, in book order")
   if data.title_page { title-page() }
   if data.type == "set-list" { running-order-page() }
   if data.index_page { index-page() }
   for song in data.songs {
     let set-break = song.at("break", default: none)
     if set-break != none { break-page(set-break) }
-    song-page(song, song.show_diagrams, "")
+    song-page(song, song.show_diagrams, song.step, "")
   }
   if data.reference_page {
     for (i, chart) in data.charts.enumerate() {

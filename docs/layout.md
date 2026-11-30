@@ -10,8 +10,8 @@ prepares; a few rules live in `src/strumbook/book.py`. The values below are name
 they are in the code, which is where to change them. A test checks that this
 document's tables still match the code.
 
-Not covered yet: the title page (with [#28]), the progressive fit (with [#48]), and the
-Reference, Credits, About and set-list pages.
+Not covered yet: the title page (with [#28]), and the Reference, Credits, About and
+set-list pages.
 
 ## Every page
 
@@ -72,7 +72,7 @@ Margins, page number and strip are as on [every page](#every-page).
 │ G E'en so here below, be D low…          │             │
 │                                          │             │
 │ ▌ Chorus                                 │             │ ← a repeated chorus, collapsed
-│                                                        │   (only once #48 turns it on)
+│                                                        │   (at the fit's late steps)
 │ Continues on page 5 →                                  │ ← only when the song runs on
 │ ≡   A  B  C  D  …  Z   ▦                               │
 └────────────────────────────────────────────────────────┘
@@ -101,7 +101,8 @@ Margins, page number and strip are as on [every page](#every-page).
 
 ### Lyrics and sections
 
-- **Lyrics are 13pt.** A line too long for the width wraps, with the rest indented.
+- **Lyrics are 13pt,** or a little smaller where a song needs it to
+  [fit on one page](#fitting-a-song-on-one-page). A line too long for the width wraps, with the rest indented.
 - **Chord names sit in the line, in red, before the syllable they're played on,**
   their tops level with the lyric's capitals. A chord inside a word ("a[D]wakes")
   sits in the line too, which splits the word for search; with
@@ -119,9 +120,8 @@ Margins, page number and strip are as on [every page](#every-page).
   A blank line inside a chorus leaves a small gap in it, not a second chorus ([#59]).
 - **Chorus collapse ([#47]):** a chorus that repeats an earlier one word for word and
   chord for chord (blank lines aside) can print as its label alone, beside the rule.
-  Each song has a
-  switch for this; it's off for every song until the progressive fit ([#48]) turns it
-  on where a song needs it, because some players like the words in front of them.
+  Only the fit's late steps do this, for a song that needs it to fit on one page
+  ([#48]), because some players like the words in front of them.
 
 ### The chord diagram column
 
@@ -129,15 +129,16 @@ Margins, page number and strip are as on [every page](#every-page).
   fingering, in the order the song first uses them. Names that share a fingering
   (Bdim7, Ddim7, Fdim7) share a diagram, with each name on its own line above it.
 - **About 8.5mm per diagram,** names about 6.3pt ([#46]), so the lyrics get the width.
-  One column for up to 8 diagrams, two above that ([#4]). The column repeats on every
+  One column for up to 12 diagrams, two above that ([#4], [#48]): 12 fit down the page
+  even when every diagram has three names. The column repeats on every
   page of the song.
-- **The column is dropped,** leaving the chord names in the lyrics, when ([#4]):
-  - the song runs over a page with it but fits on one page without it; or
-  - the song has more than 8 diagrams and runs over a page.
+- **The column is dropped,** leaving the chord names in the lyrics, when ([#4], [#48]):
+  - the song fits on one page at no step of the [fit](#fitting-a-song-on-one-page)
+    with it, but does at some step without it; or
+  - the song has more than 12 diagrams and runs over a page.
 
   A page turn mid-song costs a player more than the diagrams do. These rules are
-  `show_diagrams` and `diagram_columns` in `book.py`; to apply them, `render.py` lays
-  out every song with and without its column first and compares the page counts.
+  `choose_fit`, `show_diagrams` and `diagram_columns` in `book.py`.
   `--chords off` drops every column; set lists leave the columns off unless asked.
 - **The Reference charts** draw the same diagrams at a larger size.
 
@@ -155,7 +156,44 @@ Margins, page number and strip are as on [every page](#every-page).
 | `max-unbroken-lines` | `layout/book.typ` | `16` | The longest section that never splits across pages. |
 | `diagram-w` | `layout/book.typ` | `8.5mm` | Width of each song diagram, and so of the column. |
 | `song-scale` | `layout/book.typ` | `diagram-w / 15mm` | Scales the drawn diagram to the cell, about 0.57. |
-| `MAX_DIAGRAMS` | `book.py` | `8` | Up to this many diagrams take one column; above it, two, and the column is dropped if the song runs over a page. |
+| `MAX_DIAGRAMS` | `book.py` | `12` | Up to this many diagrams take one column; above it, two, and the column is dropped if the song runs over a page. |
+
+## Fitting a song on one page
+
+A player can't turn a page mid-song, so each song is set at the first step of this
+table at which it fits on one page ([#48]). Most songs stop at step 0. The decisions
+behind it are in [ADR-0004](adr/0004-fitting-songs-on-one-page.md).
+
+| Step | Lyrics | Spacing, baseline to baseline | Repeated choruses |
+|---|---|---|---|
+| 0 | 13pt | about 17.1pt | in full |
+| 1 | 13pt | 15pt | in full |
+| 2 | 12pt | about 13.8pt | in full |
+| 3 | 12pt | about 13.8pt | [collapsed](#choruses) |
+| 4 | 11.5pt | about 13.3pt | collapsed |
+
+- **A step applies to the whole song:** the lyrics, their chord names, the chorus
+  labels and the gaps between sections scale together. The title line, the credit
+  line and the diagrams stay the same size.
+- **The diagram column goes last.** A song tries every step with its
+  [column](#the-chord-diagram-column), then every step again without it.
+- **A song that fits at no step goes back to step 0,** and runs onto another page with
+  its column, unless it has more than 12 diagrams. If there's a page turn anyway, the
+  most readable setting wins.
+- **Measured, not estimated:** `render.py` has Typst lay out every song at every step,
+  with and without its column, in one pass, then `choose_fit` in `book.py` picks each
+  song's step. The steps are `fit-steps` in `layout/book.typ`.
+- **The fit report** (`make fit-report`) counts the songs at each step and names those
+  past step 0. Each book records its songs' steps in an attachment, `fit.json`, for it
+  to read.
+- **There's no option to turn the fit off.** `render.py` says where one would go.
+
+| Name | In | Value | What it does |
+|---|---|---|---|
+| `body-leading` | `layout/book.typ` | `0.65em` | Space between lines at step 0, and on every other page: about 17.1pt baseline to baseline at 13pt. With `--mid-word-chords above`, lines are 0.5em further apart at every step. |
+| `tight-leading` | `layout/book.typ` | `0.485em` | Space between lines from step 1: 15pt baseline to baseline at 13pt, closing up with smaller text. |
+| `small-size` | `layout/book.typ` | `12pt` | Lyric size at steps 2 and 3. |
+| `smallest-size` | `layout/book.typ` | `11.5pt` | Lyric size at step 4. Lyrics are never smaller. |
 
 ## Index
 

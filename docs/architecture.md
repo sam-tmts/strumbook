@@ -57,18 +57,21 @@ flowchart LR
   fingering share one. Shapes come from our own table for each tuning
   (`chords-gcea.json`, `chords-dgbe.json`, read by `chords.py`, which also simplifies
   slash chords and reads `chord-notes.json`, the fixed notes in each chord). It also
-  holds the chord chart's roots and types (`chord_chart`) and the two rules for
-  dropping a song's diagram column (`show_diagrams`); with `chords` off, the renderer
-  drops every column. It finds choruses that repeat an earlier one word for word and
+  holds the chord chart's roots and types (`chord_chart`), and chooses each song's
+  step of the fit and whether it keeps its diagram column from the measured page
+  counts (`choose_fit`); with `chords` off, the renderer drops every column. It finds choruses that repeat an earlier one word for word and
   chord for chord (`chorus_repeats`), and holds each song's `collapse_choruses`
-  switch, off unless the fit turns it on. It knows nothing about pages.
+  switch, which collapses them at every step; it's off, and the fit collapses them
+  only at its late steps. It knows nothing about pages.
 - **Page renderer** (`render.py`) is the only code that knows about Typst; what each
   page looks like, and its rules, are in [How a book is laid out](layout.md). It prints
   each chord name as the `slash-chords` setting says, asks the book model for the
   diagrams in the book's tuning, and passes the book to `layout/book.typ` as JSON
   data, never as Typst markup, in three offline passes: outline the chord names to
   SVG (`layout/chord-names.typ`) so they stay out of the searchable text, measure
-  each song with and without diagrams and apply the rules, then compile the book:
+  each song at every step of the fit, with and without diagrams, and choose each
+  song's step ([Fitting a song on one page](layout.md#fitting-a-song-on-one-page),
+  [ADR-0004](adr/0004-fitting-songs-on-one-page.md)), then compile the book:
   title page, index, songs, Reference (a chord chart per listed tuning, then the
   notes in each chord) and Credits, or for a set list a running-order page and a
   break page before each set. Each part can be turned off. The index is always A to

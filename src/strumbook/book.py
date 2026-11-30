@@ -14,7 +14,9 @@ from strumbook.chords import shape
 # The chord shapes page: a row per root (flats except F#), a column per type.
 CHART_ROOTS = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 CHART_TYPES = ("", "m", "7", "maj7", "m7", "sus2", "sus4", "aug", "dim7")
-MAX_DIAGRAMS = 8  # above this, a song that runs onto a second page loses its diagrams
+# Up to this many diagrams take one column: 12 fit down a page even if every one has
+# three names. Above it, two columns, dropped if the song runs onto a second page.
+MAX_DIAGRAMS = 12
 
 
 class BuildError(Exception):
@@ -34,7 +36,9 @@ class BookSong:
     song: Song
     id: str
     letter: str  # index group: A–Z, or "#" for sort titles that don't start with one
-    collapse_choruses: bool = False  # print each repeated chorus as a marker (#48)
+    # Print each repeated chorus as a marker at every step; the fit (ADR-0004) also
+    # collapses them at its later steps.
+    collapse_choruses: bool = False
 
 
 @dataclass(frozen=True)
@@ -100,6 +104,20 @@ def show_diagrams(diagrams: int, pages_with: int, pages_without: int) -> bool:
     too_many = diagrams > MAX_DIAGRAMS and pages_with > 1
     fits_without = pages_with > 1 and pages_without == 1
     return not (too_many or fits_without)
+
+
+def choose_fit(diagrams: int, pages: dict[tuple[int, bool], int]) -> tuple[int, bool]:
+    """The fit step a song is set at, and whether it keeps its diagram column, given
+    its page count at each (step, with column) layout (ADR-0004). It takes the first
+    step that fits on one page with its column, then without it; a song that fits at
+    no step goes back to step 0. With no column to try, `pages` holds only `False`."""
+    steps = sorted({step for step, _ in pages})
+    tries = [True, False] if diagrams and (0, True) in pages else [False]
+    for keep in tries:
+        for step in steps:
+            if pages[step, keep] == 1:
+                return step, keep
+    return 0, tries[0] and show_diagrams(diagrams, pages[0, True], pages[0, False])
 
 
 def diagram_columns(diagrams: int) -> int:
