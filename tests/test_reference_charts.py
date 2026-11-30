@@ -261,18 +261,17 @@ def test_each_chart_and_the_notes_page_has_a_nested_bookmark(
     assert _nested(reader, "Credits") == ["About this book"]
 
 
-def test_the_index_has_a_row_per_chart_each_going_to_its_own_chart(
+def test_the_index_has_no_chart_rows(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = _both(tmp_path, capsys)
     pages = book_map(reader)
     index = pages.first_page("Index")
-    text = _flat(reader, index)
-    assert text.index("Chord shapes GCEA") < text.index("Chord shapes DGBE")
-    assert text.count("Chord shapes") == 2
-    first, second, _ = pages.pages_of("Reference")
-    targets = index_targets(reader, index)
-    assert targets[-3:] == [first, second, pages.first_page("Credits")]
+    assert "Chord shapes" not in _flat(reader, index)
+    reference_and_credits = set(pages.pages_of("Reference")) | {
+        pages.first_page("Credits")
+    }
+    assert not reference_and_credits & set(index_targets(reader, index))
 
 
 def test_reference_and_every_strip_icon_go_to_the_first_chart(

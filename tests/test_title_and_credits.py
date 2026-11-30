@@ -139,7 +139,7 @@ def test_about_page_says_how_the_book_was_made_with_links(
     assert "No public link" not in about
 
 
-def test_credits_has_an_index_row_next_to_chord_shapes(
+def test_the_index_lists_songs_only_and_the_strip_still_ends_at_reference(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = build(tmp_path, capsys)
@@ -147,9 +147,10 @@ def test_credits_has_an_index_row_next_to_chord_shapes(
     _, entries = split_links(reader, pages.first_page("Index"))
     entries.sort(key=lambda link: -link.rect[3])  # top to bottom
     targets = [link.target for link in entries]
-    assert targets[-1] == pages.first_page("Credits")
-    assert targets[-2] == pages.first_page("Reference")
-    assert "Credits" in page_text(reader, pages.pages_of("Index"))
+    assert targets == [pages.first_page(title) for title in ORDER]
+    index = page_text(reader, pages.pages_of("Index"))
+    assert "Credits" not in index
+    assert "Chord shapes" not in index
     for n in range(pages.page_count):
         strip, _ = split_links(reader, n)
         if n != 0:  # the strip is unchanged: still 28 cells, ending at Reference
@@ -165,7 +166,7 @@ def test_title_page_off_removes_only_the_title_page(
     assert pages.titles == ["Index", *ORDER, "Reference", "Credits"]
     assert "Made with StrumBook" not in page_text(reader, range(1))
     _, entries = split_links(reader, 0)
-    assert len(entries) == len(ORDER) + 2  # songs, Reference, Credits
+    assert len(entries) == len(ORDER)  # songs only
 
 
 def test_credits_off_removes_only_the_credits(
@@ -177,7 +178,7 @@ def test_credits_off_removes_only_the_credits(
     assert pages.titles == ["Title", "Index", *ORDER, "Reference"]
     assert "Credits" not in page_text(off, pages.pages_of("Index"))
     _, entries = split_links(off, pages.first_page("Index"))
-    assert len(entries) == len(ORDER) + 1  # songs and Reference
+    assert len(entries) == len(ORDER)  # songs only
     assert not uris(off, range(len(off.pages)))
     assert len(off.pages) == len(on.pages) - len(book_map(on).pages_of("Credits"))
     for title in ORDER:  # song pages hold the same words, credit lines included
