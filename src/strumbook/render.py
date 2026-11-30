@@ -83,10 +83,7 @@ def render(
         "strip": _strip(book, settings, sections) if settings["navigation"] else [],
         # The charts' cells are diagrams only: a row and a column name each chord.
         "chart_headings": [{"": "major", "aug": "+"}.get(t, t) for t in CHART_TYPES],
-        "charts": [
-            _chart(t, "reference" if i == 0 else f"chart-{t}")
-            for i, t in enumerate(settings["reference-charts"])
-        ],
+        "charts": [_chart(t) for t in settings["reference-charts"]],
         "chord_notes": chord_notes(),
     }
     try:
@@ -154,12 +151,11 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
     }
 
 
-def _chart(tuning: str, label: str) -> dict:
-    """A chord shapes page in `tuning`; `label` is the target its links go to."""
+def _chart(tuning: str) -> dict:
+    """A chord shapes page in `tuning`."""
     return {
         "letters": tuning,
         "name": TUNING_NAMES[tuning],
-        "label": label,
         "rows": [
             {"root": root.replace("b", "♭").replace("#", "♯"), "shapes": shapes}
             for root, shapes in chord_chart(tuning)
@@ -262,7 +258,7 @@ def _outline(names: list[str], style: str = "inline") -> dict[str, dict]:
 
 
 def _measure(data: dict) -> dict[tuple[str, str], int]:
-    """Page spans of the index and of each song with ("-with") and without
+    """Page spans of each song with ("-with") and without
     ("-without") its diagrams."""
     marks = typst.query(
         str(LAYOUT / "book.typ"),

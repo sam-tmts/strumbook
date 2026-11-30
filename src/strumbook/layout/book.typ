@@ -240,9 +240,7 @@
 
 // ---------- index ----------
 
-#let index-number(target) = text(fill: muted, if measuring { "000" } else {
-  context counter(page).at(target).first()
-})
+#let index-number(target) = text(fill: muted, context counter(page).at(target).first())
 
 // The whole row, padding included, is the tap target. (The running order's rows.)
 #let index-row(body, number, target, pad: 2.6mm) = {
@@ -252,7 +250,7 @@
     stroke: (bottom: 0.5pt + rule),
     grid(columns: (1fr, auto), column-gutter: 3mm, body, number),
   )
-  if measuring { row } else { link(target, row) }
+  link(target, row)
 }
 
 // The index: one row per song, `index-row-h` apart, each letter in a gutter beside its
@@ -286,14 +284,14 @@
   let room = w - letter-w - number-w
   let title(s) = text(12pt, s)
   let artist(s) = text(9.5pt, fill: muted, s)
-  // The title first; the artist gets what's left, if that's worth having.
-  let names = context {
-    let tw = measure(title(song.title)).width
-    if song.artist == "" or tw + 1.5mm + 12mm > room { shorten(song.title, title, room) } else {
-      title(song.title)
-      h(1.5mm)
-      shorten(song.artist, artist, room - tw - 1.5mm)
-    }
+  // The artist always keeps up to 20mm, so songs that share a title can be told
+  // apart; the title gets the rest. Either is cut short with an ellipsis.
+  let names = context if song.artist == "" { shorten(song.title, title, room) } else {
+    let aw = calc.min(measure(artist(song.artist)).width, 20mm)
+    let tw = calc.min(measure(title(song.title)).width, room - 1.5mm - aw)
+    shorten(song.title, title, tw)
+    h(1.5mm)
+    shorten(song.artist, artist, room - tw - 1.5mm)
   }
   let mark = if letter != none { text(10pt, weight: "bold", fill: red, letter) }
   let row = block(width: w, height: index-row-h, align(horizon, {
@@ -404,7 +402,7 @@
   #let tuning = [#chart.name (#chart.letters)]
   #if first [#heading(level: 1)[Reference] <reference>]
   #let mark = heading(level: 2, if several [Chord shapes: #tuning] else [Chord shapes])
-  #if first { mark } else [#mark #label(chart.label)]
+  #mark
   #reference-head([Chord shapes], tuning)
   #grid(
     columns: (12mm,) + (1fr,) * 9,
@@ -506,7 +504,7 @@
     #kicker[ABOUT THIS BOOK] \
     #text(26pt, weight: "bold")[How it was made]
     #v(4mm)
-    // Rules under each row, like the index. The address sits under the description.
+    // Rules under each row, like the running order. The address sits under the description.
     #table(
       columns: (auto, 1fr),
       inset: (left: 0mm, right: 5mm, y: 2.6mm),
