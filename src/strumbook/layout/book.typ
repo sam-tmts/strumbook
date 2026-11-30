@@ -489,7 +489,7 @@
 // The same roots and types, with each type's formula: fixed data, as checked.
 #let notes-page() = reference-page[
   #heading(level: 2)[Notes in each chord]
-  #reference-head([Notes in each chord], [The notes that make each chord, counted from its root, 1])
+  #reference-head([Notes in each chord], [The notes in each chord, counted up from its root, which is 1])
   #let notes = data.chord_notes
   #table(
     columns: (15mm,) + (1fr,) * 9,
@@ -547,14 +547,15 @@
   #text(14pt, fill: muted)[#data.edition · #data.count]
   // The song diagrams' tuning, only with diagrams, then any other tuning Reference
   // has a chart for. Each chart names its own tuning, so without diagrams: no line.
+  // Tuning names are lower case mid-line: "standard ukulele (GCEA)".
   #if data.chord_diagrams {
-    let named(t) = [#t.name ukulele (#t.letters)]
+    let named(t) = [#lower(t.name) (#t.letters)]
     let others = if data.reference_page {
       data.charts.filter(c => c.letters != data.tuning.letters)
     } else { () }
     linebreak()
-    text(10pt, fill: muted)[Chord shapes: #named(data.tuning)#if others != () [,
-      with #others.map(named).join[ and ] in the Reference]]
+    text(10pt, fill: muted)[Chord shapes: #lower(data.tuning.name) ukulele (#data.tuning.letters)#if others != () [,
+      with #others.map(named).join[ and ] in Reference]]
   }
   #notes-block(data.notes)
   #v(2fr)
@@ -593,7 +594,7 @@
   let made = (
     ("StrumBook", "Built this book on " + data.built, "https://github.com/sam-tmts/strumbook"),
     ("Typst", "Laid out the pages", "https://typst.app"),
-    ("Atkinson Hyperlegible", "Set the words, in the Braille Institute's typeface made to be easy to read",
+    ("Atkinson Hyperlegible", "Set the words, in a typeface the Braille Institute made for clear reading",
       "https://www.brailleinstitute.org/freefont/"),
   )
   // Every source, by name; only a public link is shown, never a git address.

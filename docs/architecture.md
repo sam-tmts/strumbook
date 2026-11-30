@@ -89,8 +89,11 @@ flowchart LR
   repository; an output must end in `.pdf`, so a slip can't overwrite a StrumBook
   file. It layers the settings (the type's defaults, then the StrumBook file's
   `[build]`, then command-line options) and prints warnings and errors as one line
-  each, with no traceback. With `chords` off it leaves out the "no diagram"
-  warnings (`Book.missing_diagrams`). `python -m strumbook` runs the same code.
+  each, with no traceback, worded as the [writing guide](writing-guide.md) says:
+  what happened, where and what to do next. Every error and warning from reading a
+  StrumBook file starts with its file name, added in one place in `bookfile.py`;
+  a song's own problem names the song or its file instead. With `chords` off it
+  leaves out the "no chord shape" warnings (`Book.missing_diagrams`). `python -m strumbook` runs the same code.
 
 ## Planned
 

@@ -60,7 +60,7 @@ class Book:
     sections: tuple[Section, ...] = ()  # a set list's sets and spares, in order
     image: Path | None = None  # for the title page; render.py reads it
     links: tuple[tuple[str, str], ...] = ()  # for the title page: (label, address)
-    # The "no diagram for X" warnings: a subset of `warnings`, which matter only in a
+    # The "no chord shape for X" warnings: a subset of `warnings`, which matter only in a
     # book with diagrams.
     missing_diagrams: tuple[str, ...] = ()
 
@@ -132,10 +132,15 @@ def song_files(folder: Path) -> list[Path]:
 def read_book(folder: Path, title: str | None = None) -> Book:
     """Read every .cho file in `folder`. The title defaults to the folder's name."""
     if not folder.is_dir():
-        raise BuildError(f"no such folder: {folder}")
+        raise BuildError(
+            f"there's no StrumBook file or folder called {folder}: check the name"
+        )
     paths = song_files(folder)
     if not paths:
-        raise BuildError(f"no .cho files in {folder}")
+        raise BuildError(
+            f"no songs in {folder}/ (StrumBook reads files ending in .cho). If "
+            "they're in a folder inside it, point StrumBook there instead."
+        )
     return make_book(folder.resolve().name if title is None else title, paths)
 
 
@@ -167,15 +172,23 @@ def make_book(
             skipped.setdefault(name, []).append(song.title)
         # Every tuning's table has the same chords, so any table will do.
         undrawn = [
-            f"{song.title}: no diagram for {name}"
+            f"{song.title}: no chord shape for {name}, so it has no diagram; its "
+            "name stays in the lyrics"
             for name in song.chords
             if shape(name) is None
         ]
         found += undrawn
         missing += undrawn
     for name, titles in sorted(skipped.items()):
-        where = titles[0] if len(titles) == 1 else f"{len(titles)} songs"
-        found.append(f"skipped unknown directive {{{name}}} in {where}")
+        if len(titles) == 1:
+            found.append(
+                f"{titles[0]}: StrumBook doesn't know {{{name}}}, so it left it out"
+            )
+        else:
+            found.append(
+                f"{{{name}}} in {len(titles)} songs, starting with {titles[0]}: "
+                "StrumBook doesn't know it, so it left it out"
+            )
 
     if not sections:
         songs.sort(key=lambda s: (*sort_key(s[0]), s[1]))
