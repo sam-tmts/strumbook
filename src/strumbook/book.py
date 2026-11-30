@@ -75,13 +75,14 @@ def group_diagrams(chord_names: list[str], tuning: str = "GCEA") -> list[Diagram
 
 def chorus_repeats(blocks: tuple[Block, ...]) -> list[bool]:
     """For each block, whether it's a chorus that repeats an earlier chorus in the
-    same song word for word, chords included."""
+    same song word for word, chords included. Gaps (blank lines) don't count."""
     seen = set()
     repeats = []
     for block in blocks:
-        repeats.append(block.chorus and block.lines in seen)
+        words = tuple(line for line in block.lines if line)
+        repeats.append(block.chorus and words in seen)
         if block.chorus:
-            seen.add(block.lines)
+            seen.add(words)
     return repeats
 
 
