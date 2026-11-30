@@ -257,36 +257,83 @@ def test_rows_are_about_18pt_apart_and_the_whole_row_is_one_link(
 # Letters beside songs.
 
 
-def test_each_letter_sits_in_the_gutter_beside_its_first_song(
+MARGIN = 16 / 25.4 * 72  # the page's side margin, 16mm, in points
+
+TWO_COLUMNS = {**SMALL, **{f"Zz Filler {n:02d}": "Some Artist" for n in range(32)}}
+
+
+def gutter_letters(reader: PdfReader) -> list[Run]:
+    """Red bold single letters on the index pages: the index's own, not the strip's."""
+    return [
+        r
+        for page in book_map(reader).pages_of("Index")
+        for r in runs_on(reader, page)
+        if r.colour == RED
+        and r.bold
+        and r.text.strip().isalpha()
+        and r.y > 40  # the link strip sits at the page's edge
+    ]
+
+
+def test_a_one_column_index_has_no_letters_and_titles_start_at_the_margin(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = build(tmp_path, SMALL, capsys)
-    index = book_map(reader).first_page("Index")
-    runs = runs_on(reader, index)
     rows = all_rows(reader)
-    letters = [
-        r for r in runs if r.colour == RED and r.bold and len(r.text) == 1 and r.x < 100
-    ]
-    assert [r.text for r in letters] == ["A", "B", "C", "D", "E"]
+    assert len(rows) == len(SMALL)
+    assert gutter_letters(reader) == []
+    for row in rows:
+        assert row.title_runs[0].x == pytest.approx(MARGIN, abs=1.5)
+
+
+def test_each_letter_sits_in_the_gutter_beside_its_first_song_in_two_columns(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reader = build(tmp_path, TWO_COLUMNS, capsys)
+    index = book_map(reader).first_page("Index")
+    letters = gutter_letters(reader)
+    rows = all_rows(reader)
+    assert len(rows) == len(TWO_COLUMNS)
+    assert [r.text for r in letters] == ["A", "B", "C", "D", "E", "Z"]
     first_of = {}
     for row in rows:
         first_of.setdefault(title_of(row)[0], row)
+    height = float(reader.pages[index].mediabox.height)
     for letter in letters:
         row = first_of[letter.text]
-        height = float(reader.pages[index].mediabox.height)
         _, y0, _, y1 = row.link.rect
         assert height - y1 <= letter.y <= height - y0  # beside the song, in its row
         assert letter.x < row.title_runs[0].x  # in the gutter
-    assert len(rows_on(reader, index)) == len(SMALL)  # no row for a letter
+        assert row.title_runs[0].x - letter.x < 40  # of its own column
+    assert len(rows_on(reader, index)) == len(TWO_COLUMNS)  # no row for a letter
 
 
 def test_letter_headings_add_no_height(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reader = build(tmp_path, SMALL, capsys)
-    ys = [r.title_runs[0].y for r in all_rows(reader)]
-    for above, below in itertools.pairwise(ys):
-        assert below - above == pytest.approx(18, abs=1.0)  # even through new letters
+    reader = build(tmp_path, TWO_COLUMNS, capsys)
+    rows = all_rows(reader)
+    by_column: dict[int, list[float]] = {}
+    for row in rows:
+        by_column.setdefault(round(row.link.rect[0]), []).append(row.title_runs[0].y)
+    assert len(by_column) == 2
+    for ys in by_column.values():
+        for above, below in itertools.pairwise(ys):
+            assert below - above == pytest.approx(
+                18, abs=1.0
+            )  # even through new letters
+
+
+@pytest.mark.parametrize(("count", "has_letters"), [(37, False), (38, True)])
+def test_letters_appear_with_the_second_column_and_not_before(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], count: int, has_letters: bool
+) -> None:
+    songs = {
+        f"{chr(65 + n // 2)}{n:02d} Song": "Some Artist" for n in range(count)
+    }  # many letters, so any letter shows
+    reader = build(tmp_path, songs, capsys)
+    assert bool(gutter_letters(reader)) is has_letters
+    assert len(all_rows(reader)) == count
 
 
 # The header and the title page.
