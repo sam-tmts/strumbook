@@ -103,6 +103,7 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
             'the StrumBook file needs a title: add title = "…" under [book]'
         )
     kind = kind or _text(book, "type", "[book]") or "song-library"
+    image, links = _image(book, path.parent), _links(book, warnings)
     if kind not in TYPES:
         raise BuildError(f"unknown type {kind!r}: use {_either(TYPES)}")
 
@@ -161,8 +162,8 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
             notes=_text(book, "notes", "[book]"),
             sources=tuple(credits),
             sections=sections,
-            image=_image(book, path.parent),
-            links=_links(book, warnings),
+            image=image,
+            links=links,
             warnings=tuple(warnings),
         ),
         type=kind,

@@ -32,6 +32,8 @@ _OPTIONS = {
 }
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _SVG_SIZE = re.compile(rb'width="([\d.]+)pt" height="([\d.]+)pt"')
+# What Typst says of an image it can't use.
+_IMAGE_ERRORS = ("decode image", "parse SVG", "linked image")
 
 
 def render(
@@ -52,7 +54,9 @@ def render(
     songs = [_song_data(s, tuning, printed) for s in book.songs]
     sections = _sections(book, songs, settings["set-breaks"])
     labels = {n for s in songs for d in s["diagrams"] for n in d["names"]}
-    image, picture = _image(book.image) if book.image else (None, b"")
+    # Only the title page shows the image, so a book without one doesn't read it.
+    shown = book.image if settings["title-page"] else None
+    image, picture = _image(shown) if shown else (None, b"")
     data = {
         "title": book.title,
         "subtitle": book.subtitle,
@@ -114,8 +118,8 @@ def render(
             **_OPTIONS,
         )
     except typst.TypstError as e:
-        if image and ("image" in e.message or "SVG" in e.message):
-            raise BuildError(f"can't read {book.image}: {e.message}") from None
+        if image and any(s in e.message for s in _IMAGE_ERRORS):
+            raise BuildError(f"can't read {shown}: {e.message}") from None
         raise BuildError(f"Typst couldn't lay out the book: {e.message}") from None
     try:
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -124,18 +128,18 @@ def render(
         raise BuildError(f"can't write {output}: {e.strerror}") from None
 
 
-def _image(path: Path) -> tuple[dict, bytes]:
+def _image(path: Path) -> tuple[str, bytes]:
     """The title page's image: its format for Typst, and its bytes."""
     try:
         picture = path.read_bytes()
     except OSError as e:
         raise BuildError(f"can't read {path}: {e.strerror}") from None
     if picture.startswith(b"\x89PNG\r\n\x1a\n"):
-        return {"format": "png"}, picture
+        return "png", picture
     if picture.startswith(b"\xff\xd8\xff"):
-        return {"format": "jpg"}, picture
+        return "jpg", picture
     if b"<svg" in picture:
-        return {"format": "svg"}, picture
+        return "svg", picture
     raise BuildError(f"{path} isn't a PNG, JPEG or SVG image")
 
 

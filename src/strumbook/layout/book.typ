@@ -492,11 +492,11 @@
 // the lines come out about the same length. Typst doesn't balance lines itself.
 #let balanced(body, max-w) = context {
   let height(w) = measure(block(width: w, body)).height
-  let lines = height(max-w)
+  let tallest = height(max-w)
   let (lo, hi) = (0mm, max-w)
   for _ in range(12) {
     let mid = (lo + hi) / 2
-    if height(mid) > lines { lo = mid } else { hi = mid }
+    if height(mid) > tallest { lo = mid } else { hi = mid }
   }
   block(width: hi, body)
 }
@@ -516,7 +516,7 @@
   #v(1fr)
   #balanced(text(36pt, weight: "bold", data.title), title-page-w)
   #if data.subtitle != "" { v(3mm); text(18pt, data.subtitle) }
-  #if data.image != none { v(8mm); title-image(data.image.format) }
+  #if data.image != none { v(8mm); title-image(data.image) }
   #v(8mm)
   #text(14pt, fill: muted)[#data.edition · #data.count]
   // The song diagrams' tuning, only with diagrams, then any other tuning Reference
@@ -532,8 +532,9 @@
   }
   #notes-block(data.notes)
   #v(2fr)
-  // Each label is one unbreakable tap target; rows wrap between them.
-  #data.links.map(l => box(link(l.url, text(12pt, fill: red, l.label)))).join(h(8mm, weak: true) + " ")
+  // Each label is one unbreakable tap target, with even space each side so that
+  // every row, when they wrap, is centred.
+  #data.links.map(l => box(inset: (x: 4mm), link(l.url, text(12pt, fill: red, l.label)))).join(" ")
 ]
 
 // ---------- credits ----------
