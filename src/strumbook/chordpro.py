@@ -94,6 +94,8 @@ def read_song(path: Path) -> Song:
     chorus = False
 
     def end_block() -> None:
+        while lines and not lines[-1]:  # no gap at the end of a chorus
+            lines.pop()
         if lines:
             blocks.append(Block(chorus, tuple(lines)))
             lines.clear()
@@ -121,6 +123,10 @@ def read_song(path: Path) -> Song:
                 skipped.add(name)
         elif line.strip():
             lines.append(parse_line(line))
+        elif chorus:
+            # A blank line inside a chorus is a gap in it, not a new chorus (#59).
+            if lines and lines[-1]:
+                lines.append(())
         else:
             end_block()
     end_block()

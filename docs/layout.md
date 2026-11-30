@@ -116,11 +116,12 @@ Margins, page number and strip are as on [every page](#every-page).
 ### Choruses
 
 - **A chorus has a grey italic "Chorus" label above it and a grey rule down its left.**
+  A blank line inside a chorus leaves a small gap in it, not a second chorus ([#59]).
 - **Chorus collapse ([#47]):** a chorus that repeats an earlier one word for word and
-  chord for chord can print as its label alone, beside the rule. Each song has a
+  chord for chord (blank lines aside) can print as its label alone, beside the rule.
+  Each song has a
   switch for this; it's off for every song until the progressive fit ([#48]) turns it
-  on where a song needs it, because some players like the words in front of them. A
-  blank line inside a chorus currently splits it in two ([#59]).
+  on where a song needs it, because some players like the words in front of them.
 
 ### The chord diagram column
 

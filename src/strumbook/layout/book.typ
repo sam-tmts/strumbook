@@ -72,12 +72,15 @@
   }
 }
 
-#let lyric-line(segments) = par(hanging-indent: 1.2em, {
-  for s in segments {
-    if s.chord != "" { inline-chord(s.chord, s.mid) }
-    s.text
-  }
-})
+// An empty line is a blank line inside a chorus: a small gap.
+#let lyric-line(segments) = if segments.len() == 0 { v(0.5em) } else {
+  par(hanging-indent: 1.2em, {
+    for s in segments {
+      if s.chord != "" { inline-chord(s.chord, s.mid) }
+      s.text
+    }
+  })
+}
 
 #let block-gap = (if float-mid { 2em } else { 1.2em }) - 3pt
 // A verse or chorus stays on one page, unless it's too long to fit on one.
@@ -88,7 +91,8 @@
 #let chorus-marker = chorus-rule(chorus-label)
 #let verse(b) = {
   let body = b.lines.map(lyric-line).join()
-  let breakable = b.lines.len() > max-unbroken-lines
+  // Count lyric lines only: a chorus's gaps (#59) don't count.
+  let breakable = b.lines.filter(l => l.len() > 0).len() > max-unbroken-lines
   block(breakable: breakable, above: block-gap, below: block-gap, if b.repeat {
     chorus-marker
   } else if b.chorus {
