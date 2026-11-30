@@ -83,8 +83,8 @@ Margins, page number and strip are as on [every page](#every-page).
 - **The title, 22pt bold, then the artist, 11pt grey, on one line** ([#46]). It sits in
   the page's header, which has room for one line only.
 - **If the title and artist don't both fit at 22pt, the artist moves down** to start
-  the credit line, and the title stays at 22pt ([#61]): a big title is easier to find
-  when flicking through. Only a title too long for the line by itself (about 40
+  the credit line, and the title stays at 22pt ([#61]): fewer sizes on the page, and a
+  simpler rule. Only a title too long for the line by itself (about 40
   characters or more) shrinks, just enough to fit. It never wraps.
 - **On a continuation page,** "(continued)" takes the artist's place at half the
   title's size, and the pair shrinks together only if it must.
@@ -96,8 +96,8 @@ Margins, page number and strip are as on [every page](#every-page).
 - **Under the title line,** 9pt grey: the subtitle, then the words, music and
   translation credits ("Words: … · Music: …"), led by the artist if it moved down. The
   credits link to the song's entry on the Credits page.
-- It's tucked up under the title line, so lyrics start a little lower on a song that
-  has one.
+- Lyrics start a little lower on a song with a credit line; it's tucked up under the
+  title line to keep the gap small.
 
 ### Lyrics and sections
 
@@ -111,7 +111,7 @@ Margins, page number and strip are as on [every page](#every-page).
 - **A section of 16 lines or fewer never splits across pages** ([#4]), so a verse or
   chorus is never interrupted by a page turn. If it doesn't fit, it moves whole to the
   next page, which can leave a gap at the foot ([#50] will tidy this). A longer
-  section may split, as moving it would leave too much of a page empty.
+  section may split.
 
 ### Choruses
 
@@ -161,17 +161,17 @@ Margins, page number and strip are as on [every page](#every-page).
 Margins, page number and strip are as on [every page](#every-page).
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│ Index                                                        2   │ ← heading, first page only
-│                                                                  │
-│ A Angels From The Realms O… Montgomery  3 │ S Silent Night  Gruber  41 │
-│   Away In A Manger  Murray              4 │ T The First Nowell      42 │
-│ B Bring A Torch, Jeannett…  Traditional 5 │ W What Child Is This?   43 │
-│   …                                       │   …                        │
-│   (37 rows a column)                      │                            │
-│                                                                  │
-│ ≡   A  B  C  D  …  Z   ▦                                         │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│ Index                                                      2   │ ← heading, first page only
+│                                                                │
+│ A Angels From The Re… Smart  3 │ S Silent Night  Gruber     41 │
+│   Away In A Manger  Murray   4 │ T The First Nowell         42 │
+│ B Bring A Torch, Jeannette…  5 │ W What Child Is This?  Dix 43 │
+│   …                            │   …                           │
+│   (37 rows a column)           │                               │
+│                                                                │
+│ ≡   A  B  C  D  …  Z   ▦                                       │
+└────────────────────────────────────────────────────────────────┘
   ↑ letters in a gutter: two-column indexes only. Long titles are cut short with "…".
 ```
 
