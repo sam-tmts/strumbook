@@ -1,4 +1,4 @@
-"""`strumbook build` on the public-domain fixture carols and synthetic songs."""
+"""`strumbook BOOK` on the public-domain fixture carols and synthetic songs."""
 
 import shutil
 from pathlib import Path
@@ -21,7 +21,7 @@ SONGS = [
 def build(
     songs: Path, out: Path, *options: str, capsys: pytest.CaptureFixture[str]
 ) -> tuple[int, str]:
-    code = main(["build", str(songs), "-o", str(out), *options])
+    code = main([str(songs), str(out), *options])
     return code, capsys.readouterr().err
 
 

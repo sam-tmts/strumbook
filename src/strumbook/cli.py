@@ -1,4 +1,4 @@
-"""The command-line interface: `strumbook build`."""
+"""The command-line interface: `strumbook BOOK [OUTPUT.pdf]`."""
 
 import argparse
 import sys
@@ -13,35 +13,43 @@ from strumbook.bookfile import CHOICES, TYPES, BookFile, read_book_file
 from strumbook.chords import TUNINGS, tuning, tunings
 
 _ON_OFF = {"on": True, "off": False}
+FORM = "strumbook BOOK [OUTPUT.pdf]"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="strumbook",
-        description="Build songbooks for ukulele groups from ChordPro collections.",
+        description=f"Build a tablet songbook PDF: {FORM}. BOOK is a StrumBook file "
+        "(.strumbook.toml) or a folder of .cho songs. Options given here override "
+        "the StrumBook file's [build] settings.",
     )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {version('strumbook')}"
     )
-    commands = parser.add_subparsers(dest="command", title="commands")
-    build = commands.add_parser(
-        "build",
-        help="build a tablet songbook PDF from a StrumBook file or a folder of songs",
-        description="Build a tablet songbook PDF from a StrumBook file "
-        "(.strumbook.toml), or "
-        "from every .cho file in a folder. Options given here override the StrumBook "
-        "file's [build] settings.",
+    parser.add_argument(
+        "book",
+        nargs="?",
+        type=Path,
+        metavar="BOOK",
+        help="a StrumBook file or a folder of songs",
     )
-    build.add_argument("book", type=Path, metavar="BOOK.strumbook.toml|SONGS_DIR")
-    build.add_argument("-o", "--output", type=Path, required=True, metavar="BOOK.pdf")
-    build.add_argument(
+    parser.add_argument(
+        "output",
+        nargs="?",
+        type=Path,
+        metavar="OUTPUT.pdf",
+        help="the PDF to write (default: the book's name with .pdf, in this folder)",
+    )
+    # Catches a third argument, so that it gets a friendly error.
+    parser.add_argument("extra", nargs="*", help=argparse.SUPPRESS)
+    parser.add_argument(
         "--title",
         help="the book's title (default: the StrumBook file's title, or the folder's name)",
     )
-    build.add_argument(
+    parser.add_argument(
         "--edition", help="the edition line on the title page (default: today's date)"
     )
-    build.add_argument(
+    parser.add_argument(
         "--type",
         choices=list(TYPES),
         help="song-library (A to Z, the default) or set-list (a gig's running "
@@ -49,7 +57,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     def on_off(option: str, what: str, default: str) -> None:
-        build.add_argument(
+        parser.add_argument(
             f"--{option}", choices=_ON_OFF, help=f"include {what} (default {default})"
         )
 
@@ -62,7 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "reference", "the Reference pages: chord shapes and notes", "on; set-list off"
     )
     on_off("reference-notes", "the notes in each chord, in Reference", "on")
-    build.add_argument(
+    parser.add_argument(
         "--reference-charts",
         type=_tuning_list,
         metavar="TUNINGS",
@@ -71,34 +79,43 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     on_off("credits", "Credits", "on; set-list off")
     on_off("set-breaks", "a page before each set", "set-list: on for 2+ sets or spares")
-    build.add_argument(
+    parser.add_argument(
         "--mid-word-chords",
         choices=CHOICES["mid-word-chords"],
         help="draw a chord inside a word inline (default), or above the word so "
         "search finds the whole word",
     )
-    build.add_argument(
+    parser.add_argument(
         "--tuning",
         type=lambda value: tuning(value) or value,
         choices=CHOICES["tuning"],
         help="the chord shapes: GCEA or ukulele (the default), or DGBE or baritone, "
         "in any case",
     )
-    build.add_argument(
+    parser.add_argument(
         "--slash-chords",
         choices=CHOICES["slash-chords"],
         help="simplify (Am/C prints as Am when the bass is already in the chord) or "
         "as-written (default: simplify for GCEA, as-written for DGBE)",
     )
-    build.add_argument(
+    parser.add_argument(
         "--pdf-tags",
         choices=_ON_OFF,
         help="tag the PDF for screen readers (default on); off makes it smaller",
     )
-    args = parser.parse_args(argv)
-    if args.command is None:
-        parser.print_help()
-        return 0
+    # Intermixed, so that options may come before, between or after the arguments.
+    args = parser.parse_intermixed_args(argv)
+    if args.book is None:
+        return _usage_error("no book given")
+    if args.extra:
+        return _usage_error(f"too many arguments ({', '.join(args.extra)})")
+    if args.output is None:
+        name = args.book.name if _is_book_file(args.book) else args.book.resolve().name
+        args.output = Path(
+            name.removesuffix(".toml").removesuffix(".strumbook") + ".pdf"
+        )
+    elif args.output.suffix.lower() != ".pdf":
+        return _usage_error(f"the output, {args.output}, doesn't end in .pdf")
 
     # Imported here so that --help works without the renderer.
     from strumbook.render import render
@@ -106,7 +123,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     today = date.today()
     built = f"{today.day} {today:%B %Y}"
     try:
-        if args.book.is_file() or args.book.suffix == ".toml":
+        if _is_book_file(args.book):
             recipe = read_book_file(args.book, args.type)
         elif args.type == "set-list":
             raise BuildError("the set-list type needs a StrumBook file with sets")
@@ -157,6 +174,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"{warnings} warning{'s' if warnings != 1 else ''}"
     )
     return 0
+
+
+def _is_book_file(book: Path) -> bool:
+    """A StrumBook file, rather than a folder of songs."""
+    return book.is_file() or book.suffix == ".toml"
+
+
+def _usage_error(problem: str) -> int:
+    """A mistake in the command line's shape: say what's wrong and how to write it."""
+    print(f"error: {problem}; write {FORM}", file=sys.stderr)
+    return 2
 
 
 def _tuning_list(value: str) -> list[str]:

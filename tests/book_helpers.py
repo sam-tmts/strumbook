@@ -62,8 +62,8 @@ def write_songs(folder: Path, songs: dict[str, str]) -> Path:
 def run(
     target: Path, out: Path, *options: str, capsys: pytest.CaptureFixture[str]
 ) -> tuple[int, str]:
-    """Run `strumbook build TARGET -o OUT` and return (exit code, stderr)."""
-    code = main(["build", str(target), "-o", str(out), *options])
+    """Run `strumbook TARGET OUT` and return (exit code, stderr)."""
+    code = main([str(target), str(out), *options])
     return code, capsys.readouterr().err
 
 
