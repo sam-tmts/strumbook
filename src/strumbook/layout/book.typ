@@ -198,16 +198,17 @@
 
 // ---------- song page ----------
 
-// The title line: the title at up to 22pt, then the artist or "(continued)" at half
-// its size. It shrinks to stay on one line, as the header has room for only one; when
-// even 14pt won't fit both, the artist moves to the credit line. Needs context.
+// The title line: the title at 22pt, then the artist or "(continued)" at half its
+// size. The header has room for one line only, so an artist that doesn't fit moves
+// to the credit line; a title too long by itself, or with "(continued)", shrinks to
+// fit. Needs context.
 #let title-w = page-w - 2 * side - 16mm
 #let title-rest(size, rest) = { h(2.5mm); box(text(size / 2, fill: muted, rest)) }
 #let title-size(title, rest) = {
   let line = text(22pt, weight: "bold", title) + if rest != none { title-rest(22pt, rest) }
   calc.min(22pt, 22pt * 0.98 * (title-w / measure(line).width)) // 2% spare, so no wrap
 }
-#let artist-on-title-line(song) = song.artist != "" and title-size(song.title, song.artist) >= 14pt
+#let artist-on-title-line(song) = song.artist != "" and title-size(song.title, song.artist) >= 22pt
 
 #let song-page(song, show-diagrams, variant) = {
   let key = song.id + variant
