@@ -259,11 +259,11 @@ ON_IN_BUILD = {
 
 
 @pytest.mark.parametrize("option", ["index", "reference", "credits"])
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_each_extra_can_be_turned_on_in_build_or_on_the_command_line(
     option: str, where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    if where == "build":
+    if where == "book":
         book, flags = setlist(tmp_path, build=ON_IN_BUILD[option]), []
     else:
         book, flags = setlist(tmp_path), [f"--{option}", "on"]
@@ -274,11 +274,11 @@ def test_each_extra_can_be_turned_on_in_build_or_on_the_command_line(
     assert not others & set(titles)
 
 
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_navigation_can_be_turned_on_in_build_or_on_the_command_line(
     where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    if where == "build":
+    if where == "book":
         book, flags = setlist(tmp_path, build="navigation = true"), []
     else:
         book, flags = setlist(tmp_path), ["--navigation", "on"]
@@ -363,11 +363,11 @@ def test_song_library_defaults_have_index_navigation_and_reference_on(
     assert split_links(reader, 1)[0]
 
 
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_a_song_library_can_turn_index_navigation_and_reference_off(
     where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    if where == "build":
+    if where == "book":
         book = write_book(
             tmp_path, build="index = false\nnavigation = false\nreference = false"
         )
@@ -782,12 +782,12 @@ def strip_of_default(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> list
     return strip_targets(reader, 1)
 
 
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_a_song_library_without_an_index_has_a_strip_without_its_cell(
     where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     default = strip_of_default(tmp_path, capsys)
-    if where == "build":
+    if where == "book":
         book, flags = write_book(tmp_path, build="index = false"), []
     else:
         book, flags = write_book(tmp_path), ["--index", "off"]

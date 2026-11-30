@@ -324,7 +324,7 @@ def test_a_picked_a_to_z_book_also_has_the_strip(
         assert len(split_links(reader, n)[0]) == STRIP_CELLS, f"page {n}"
 
 
-# Settings: type defaults, then [build], then command-line options.
+# Settings: type defaults, then [book], then command-line options.
 
 
 def test_build_settings_in_the_strumbook_file_apply(
@@ -668,7 +668,7 @@ def test_bad_chordpro_builds_what_it_can_with_warnings(
         ("old-order", "order", {"songs": 'include = "all"\norder = "listed"'}),
         ("sources", "sparkle", {"sources": CAROLS_SOURCE + "sparkle = 'yes'\n"}),
         ("songs", "shuffle", {"songs": 'include = "all"\nshuffle = true'}),
-        ("build", "glitter", {"build": "glitter = true"}),
+        ("setting", "glitter", {"build": "glitter = true"}),
         ("table", "[future]", {"sources": CAROLS_SOURCE + "\n[future]\nx = 1\n"}),
     ],
 )

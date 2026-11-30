@@ -108,7 +108,7 @@ def test_diagrams_are_grouped_by_the_tunings_fingering() -> None:
     assert baritone[1].frets == (2, 2, 1, 0)
 
 
-# The command line and the [build] table.
+# The command line and the settings in [book].
 
 
 def _carols(tmp_path: Path) -> Path:
@@ -167,7 +167,7 @@ def test_standard_values_give_a_standard_book(
 
 
 @pytest.mark.parametrize("value", ["baritone", "DGBE", "Baritone"])
-def test_tuning_in_the_build_table_gives_a_baritone_book(
+def test_tuning_in_book_gives_a_baritone_book(
     value: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     book = write_book(tmp_path, build=f'tuning = "{value}"')
@@ -267,12 +267,12 @@ def test_an_unknown_tuning_on_the_command_line_is_a_usage_error_listing_the_valu
 
 
 @pytest.mark.parametrize("setting", ['tuning = "EADG"', "tuning = 4", "tuning = true"])
-def test_an_unknown_tuning_in_the_build_table_is_an_error_listing_the_values(
+def test_an_unknown_tuning_in_book_is_an_error_listing_the_values(
     setting: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "book.pdf"
     code, err = run(write_book(tmp_path, build=setting), out, capsys=capsys)
-    assert_clean_error(code, err, out, "[build] tuning")
+    assert_clean_error(code, err, out, "[book] tuning")
     for value in ["GCEA", "ukulele", "DGBE", "baritone"]:
         assert value in err
 

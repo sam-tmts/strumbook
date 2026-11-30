@@ -50,6 +50,18 @@ SLIPS = {
         5,
         'include = "all"',
     ),
+    "a directive for a setting under [book]": (
+        '[book]\ntitle = "Carols"\n{credits: off}\n',
+        "{credits: off}",
+        3,
+        "credits = false under [book]",
+    ),
+    "a directive for a choice setting under [book]": (
+        '[book]\ntitle = "Carols"\n{tuning: DGBE}\n',
+        "{tuning: DGBE}",
+        3,
+        'tuning = "DGBE" under [book]',
+    ),
     "text without quotes": (
         "[book]\ntitle = Carols\n",
         "title = Carols",
@@ -194,22 +206,22 @@ KEEPS_ITS_FORM = {
         None,
     ),
     "false after a colon": (
-        '[book]\ntitle = "Carols"\n\n[build]\ncredits: false\n',
+        '[book]\ntitle = "Carols"\ncredits: false\n',
         "credits = false",
         'credits = "false"',
     ),
     "off as a word": (
-        '[book]\ntitle = "Carols"\n\n[build]\ncredits = off\n',
+        '[book]\ntitle = "Carols"\ncredits = off\n',
         "credits = false",
         'credits = "off"',
     ),
     "on as a word": (
-        '[book]\ntitle = "Carols"\n\n[build]\ncredits = on\n',
+        '[book]\ntitle = "Carols"\ncredits = on\n',
         "credits = true",
         'credits = "on"',
     ),
     "off after a colon": (
-        '[book]\ntitle = "Carols"\n\n[build]\ncredits: off\n',
+        '[book]\ntitle = "Carols"\ncredits: off\n',
         "credits = false",
         'credits = "off"',
     ),
@@ -238,8 +250,8 @@ def test_the_toml_form_keeps_valid_values_as_they_are(
 # slip: no advice to rewrite the line, and no "on or off".
 REPEATED_KEYS = {
     "a boolean written twice": (
-        '[book]\ntitle = "Carols"\n\n[build]\ncredits = false\ncredits = false\n',
-        6,
+        '[book]\ntitle = "Carols"\ncredits = false\ncredits = false\n',
+        4,
         16,
     ),
     "a date written twice": (

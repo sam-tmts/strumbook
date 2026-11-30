@@ -29,7 +29,7 @@ book and exits with status 1 (2 for a mistake in the command itself). Warnings s
 Options override the StrumBook file's own settings: see
 [Which setting wins](#which-setting-wins). On/off options take `on` or `off`. In a
 StrumBook file the same settings are `true` or `false`: `--credits off` on the command
-line is `credits = false` under `[build]`.
+line is `credits = false` under `[book]`.
 
 | Option | Values | Song library | Set list | What it does |
 |---|---|---|---|---|
@@ -56,9 +56,10 @@ A StrumBook file is TOML, named `<something>.strumbook.toml`. Text goes in quote
 `"""` starts and ends text that runs over several lines. A `#` starts a comment.
 The [examples](examples/) are complete files.
 
-It has up to five tables: `[book]`, `[sources.<name>]` (one per collection), `[songs]`,
-`[[songs.set]]` (set lists only) and `[build]`. A key StrumBook doesn't know gets a
-warning, not an error, so a file written for a later version still builds.
+It has up to four tables: `[book]`, with the book's title and its settings;
+`[sources.<name>]`, one per collection; `[songs]`; and `[[songs.set]]`, for set lists
+only. A key StrumBook doesn't know gets a warning, not an error, so a file written
+for a later version still builds.
 
 ### `[book]`
 
@@ -87,6 +88,31 @@ links = [
 ```
 
 Only the label is printed. StrumBook never visits the addresses.
+
+#### Settings
+
+`[book]` also takes the book's settings: the same as the [options](#options), without
+the `--`, and with `true` and `false` for on and off. The defaults depend on the type.
+
+Put settings with `[book]`'s other keys, before the next table: in TOML, a key belongs
+to the table above it. A setting written under `[songs]` gets a warning and is
+ignored.
+
+| Key | Value | Song library | Set list |
+|---|---|---|---|
+| `title-page` | `true`, `false` | `true` | `true` |
+| `chords` | `true`, `false` | `true` | `false` |
+| `index` | `true`, `false` | `true` | `false` |
+| `navigation` | `true`, `false` | `true` | `false` |
+| `reference` | `true`, `false` | `true` | `false` |
+| `reference-notes` | `true`, `false` | `true` | `true` |
+| `reference-charts` | A list of tunings, such as `["GCEA", "DGBE"]` | The book's `tuning` | The book's `tuning` |
+| `credits` | `true`, `false` | `true` | `false` |
+| `set-breaks` | `true`, `false` | | `true` with more than one set, or spares |
+| `mid-word-chords` | `"inline"`, `"above"` | `"inline"` | `"inline"` |
+| `tuning` | `"GCEA"` or `"ukulele"`, `"DGBE"` or `"baritone"`, in any case | `"GCEA"` | `"GCEA"` |
+| `slash-chords` | `"simplify"`, `"as-written"` | `"simplify"` for GCEA, `"as-written"` for DGBE | The same |
+| `pdf-tags` | `true`, `false` | `true` | `true` |
 
 ### `[sources.<name>]`
 
@@ -149,36 +175,15 @@ running order. With `navigation` on, the strip links the running order, each nam
 the spares and Reference, if it's on. A set list with only `pick` and no spares has no
 strip.
 
-### `[build]`
-
-The same settings as the [options](#options), without the `--`, and with `true` and
-`false` for on and off. The defaults depend on the type.
-
-| Key | Value | Song library | Set list |
-|---|---|---|---|
-| `title-page` | `true`, `false` | `true` | `true` |
-| `chords` | `true`, `false` | `true` | `false` |
-| `index` | `true`, `false` | `true` | `false` |
-| `navigation` | `true`, `false` | `true` | `false` |
-| `reference` | `true`, `false` | `true` | `false` |
-| `reference-notes` | `true`, `false` | `true` | `true` |
-| `reference-charts` | A list of tunings, such as `["GCEA", "DGBE"]` | The book's `tuning` | The book's `tuning` |
-| `credits` | `true`, `false` | `true` | `false` |
-| `set-breaks` | `true`, `false` | | `true` with more than one set, or spares |
-| `mid-word-chords` | `"inline"`, `"above"` | `"inline"` | `"inline"` |
-| `tuning` | `"GCEA"` or `"ukulele"`, `"DGBE"` or `"baritone"`, in any case | `"GCEA"` | `"GCEA"` |
-| `slash-chords` | `"simplify"`, `"as-written"` | `"simplify"` for GCEA, `"as-written"` for DGBE | The same |
-| `pdf-tags` | `true`, `false` | `true` | `true` |
-
 ## Which setting wins
 
 Settings come in three layers, each overriding the one before:
 
 1. **The type's defaults**, from `--type`, otherwise the StrumBook file's `type`,
    otherwise `song-library`.
-2. **The StrumBook file's `[build]`.** These still apply when `--type` changes the
-   type. A file with sets builds only as a set list, and one with `include` only as a
-   song library.
+2. **The StrumBook file's settings,** under `[book]`. These still apply when `--type`
+   changes the type. A file with sets builds only as a set list, and one with
+   `include` only as a song library.
 3. **The command line's options.** `--title` and `--edition` override the StrumBook
    file's `title` and `edition` too.
 

@@ -219,7 +219,7 @@ def test_a_bad_value_in_build_is_a_one_line_error_naming_the_option(
 ) -> None:
     out = tmp_path / "b.pdf"
     code, err = run(_library(tmp_path, line), out, capsys=capsys)
-    assert_clean_error(code, err, out, "[build] reference-notes must be true or false")
+    assert_clean_error(code, err, out, "[book] reference-notes must be true or false")
 
 
 # The command line wins, in both directions.

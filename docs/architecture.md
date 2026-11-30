@@ -40,8 +40,9 @@ flowchart LR
 - **StrumBook files** (`bookfile.py`) are read with `tomllib`, checked, each source
   resolved to a folder, and the songs chosen (`include`, `pick` and `exclude` for a
   song library; sets, `pick` and `spares` for a set list); it returns the book with the
-  file's `[build]` settings. Unknown keys are warnings. It also holds each type's
-  default settings (`TYPES`).
+  settings under the file's `[book]`. Unknown keys are warnings, and the settings'
+  old table is an error ([ADR-0003](adr/0003-strumbook-files.md)). It also holds each
+  type's default settings (`TYPES`).
 - **Sources** (`sources.py`) clone a `git` source into the user cache with the system's
   `git`, fetch the latest or check out the `pin`, and fall back to the cached copy with
   a warning when offline. Only `https` and ssh addresses reach `git`, after `--`.
@@ -88,7 +89,7 @@ flowchart LR
   goes in the current folder, not beside the book, which may be in a collection's
   repository; an output must end in `.pdf`, so a slip can't overwrite a StrumBook
   file. It layers the settings (the type's defaults, then the StrumBook file's
-  `[build]`, then command-line options) and prints warnings and errors as one line
+  `[book]`, then command-line options) and prints warnings and errors as one line
   each, with no traceback, worded as the [writing guide](writing-guide.md) says:
   what happened, where and what to do next. Errors and warnings from reading a
   StrumBook file's own settings start with its file name, added in one place in
