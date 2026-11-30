@@ -19,10 +19,10 @@ use is the system's `git` fetching a StrumBook file's `git` sources.
 
 ## Building a book
 
-`strumbook build BOOK.strumbook.toml -o BOOK.pdf` builds the book a
+`strumbook BOOK [OUTPUT.pdf]` builds the book a
 [StrumBook file](strumbook-files.md) describes
-([ADR-0003](adr/0003-strumbook-files.md)); `strumbook build SONGS_DIR` is the shortcut
-for every song in one folder. Either way it writes one PDF
+([ADR-0003](adr/0003-strumbook-files.md)); a folder as `BOOK` is the shortcut
+for every song in it. Either way it writes one PDF
 ([ADR-0002](adr/0002-chordpro-format-typst-renderer.md)):
 
 ```mermaid
@@ -80,9 +80,12 @@ flowchart LR
   fonts are ignored, so books look the same everywhere. Besides the songs, the
   title page's image is the one file the renderer reads: `render.py` reads it and
   passes Typst its bytes, so Typst still reads nothing outside `layout/`.
-- **CLI** (`cli.py`) layers the settings (the type's defaults, then the StrumBook
-  file's `[build]`, then command-line options) and prints warnings and errors as one
-  line each, with no traceback. With `chords` off it leaves out the "no diagram"
+- **CLI** (`cli.py`) is one argparse parser with no subcommands. A default output
+  goes in the current folder, not beside the book, which may be in a collection's
+  repository; an output must end in `.pdf`, so a slip can't overwrite a StrumBook
+  file. It layers the settings (the type's defaults, then the StrumBook file's
+  `[build]`, then command-line options) and prints warnings and errors as one line
+  each, with no traceback. With `chords` off it leaves out the "no diagram"
   warnings (`Book.missing_diagrams`). `python -m strumbook` runs the same code.
 
 ## Planned

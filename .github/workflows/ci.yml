@@ -52,7 +52,7 @@ jobs:
             label="$short"
             file="output/strumbook-carols-$short.pdf"
           fi
-          uv run --locked strumbook build tests/fixtures/carols -o "$file" \
+          uv run --locked strumbook tests/fixtures/carols "$file" \
             --title "StrumBook sample: carols ($label)"
           echo "file=$file" >> "$GITHUB_OUTPUT"
       - name: Upload the sample book

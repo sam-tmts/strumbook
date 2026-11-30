@@ -41,7 +41,7 @@ def build(
             (folder / f"{stem}.cho").write_text(body, encoding="utf-8")
     out = tmp_path / name
     args = ["--title", "Winter Singalong", "--edition", "Advent 2026", *options]
-    code = main(["build", str(folder), "-o", str(out), *args])
+    code = main([str(folder), str(out), *args])
     assert code == 0, capsys.readouterr().err
     return PdfReader(out)
 
@@ -201,7 +201,7 @@ def test_bad_on_off_values_are_usage_errors(
     option: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main(["build", "songs", "-o", "book.pdf", option, "maybe"])
+        main(["songs", "book.pdf", option, "maybe"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "usage:" in err
@@ -215,7 +215,7 @@ def test_edition_defaults_to_todays_date(
     folder.mkdir()
     (folder / "a.cho").write_text("{title:Dated}\n[G]La\n", encoding="utf-8")
     out = tmp_path / "book.pdf"
-    assert main(["build", str(folder), "-o", str(out)]) == 0, capsys.readouterr().err
+    assert main([str(folder), str(out)]) == 0, capsys.readouterr().err
     today = date.today()  # this can flake only if the build runs over midnight
     assert f"{today.day} {today:%B %Y}" in page_text(PdfReader(out), range(1))
 
@@ -227,7 +227,7 @@ def test_credits_without_credited_songs_is_just_the_about_page(
     folder.mkdir()
     (folder / "m.cho").write_text(SONGS["m"], encoding="utf-8")
     out = tmp_path / "book.pdf"
-    assert main(["build", str(folder), "-o", str(out)]) == 0, capsys.readouterr().err
+    assert main([str(folder), str(out)]) == 0, capsys.readouterr().err
     reader = PdfReader(out)
     credits = book_map(reader).pages_of("Credits")
     assert len(credits) == 1
@@ -239,7 +239,7 @@ def test_credits_without_credited_songs_is_just_the_about_page(
 @pytest.mark.parametrize("value", ["https://example.org/our-songs", "", "x"])
 def test_source_option_is_gone(value: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
-        main(["build", "songs", "-o", "book.pdf", "--source", value])
+        main(["songs", "book.pdf", "--source", value])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "usage:" in err

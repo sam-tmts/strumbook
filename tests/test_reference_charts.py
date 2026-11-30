@@ -405,9 +405,7 @@ def test_a_repeated_tuning_gets_one_chart_at_its_first_place_and_a_warning(
     value: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "b.pdf"
-    code = main(
-        ["build", str(_library(tmp_path)), "-o", str(out), "--reference-charts", value]
-    )
+    code = main([str(_library(tmp_path)), str(out), "--reference-charts", value])
     captured = capsys.readouterr()
     assert code == 0, captured.err
     warnings = warning_lines(captured.err)
@@ -478,9 +476,7 @@ def test_a_bad_list_on_the_command_line_is_a_usage_error_listing_the_values(
     with pytest.raises(SystemExit) as exc:
         main(
             [
-                "build",
                 str(_library(tmp_path)),
-                "-o",
                 str(out),
                 "--reference-charts",
                 value,

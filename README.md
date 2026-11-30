@@ -15,14 +15,16 @@ root:
 
 ```sh
 uv sync --locked
-uv run --locked strumbook build tests/fixtures/carols -o output/carols.pdf
+uv run --locked strumbook tests/fixtures/carols output/carols.pdf
 ```
 
-`strumbook build BOOK.strumbook.toml -o BOOK.pdf` builds the book a
-[StrumBook file](docs/strumbook-files.md) describes: its title, which song collections
-to draw on (folders, or git repositories it downloads), which songs, and its settings.
-`strumbook build SONGS_DIR -o BOOK.pdf` is a shortcut for every `.cho` file in one
-folder.
+`strumbook BOOK [OUTPUT.pdf]` builds a book. `BOOK` is a
+[StrumBook file](docs/strumbook-files.md), which describes the book: its title, which
+song collections to draw on (folders, or git repositories it downloads), which songs,
+and its settings. Or it's a folder, a shortcut for every `.cho` file in it.
+`OUTPUT.pdf` is where to write the PDF, and must end in `.pdf`. Without it, the PDF is
+named after the book and written in the current folder: `carols.strumbook.toml` and a
+folder `carols` both give `carols.pdf`. An existing PDF of that name is replaced.
 
 Either way, StrumBook writes a PDF for a tablet: a title page, an index, the songs
 sorted by title (or `{sorttitle}`) with chord diagrams down the side, two Reference

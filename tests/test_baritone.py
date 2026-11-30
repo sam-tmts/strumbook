@@ -242,7 +242,7 @@ def test_a_folder_of_songs_builds_a_baritone_book_too(
 ) -> None:
     songs = write_songs(tmp_path / "songs", {"a": "{title:Tune}\n[G]la [C]la\n"})
     out = tmp_path / "book.pdf"
-    code = main(["build", str(songs), "-o", str(out), "--tuning", "baritone"])
+    code = main([str(songs), str(out), "--tuning", "baritone"])
     assert code == 0, capsys.readouterr().err
     reader = PdfReader(out)
     assert BARITONE_LINE in " ".join(reader.pages[0].extract_text().split())
@@ -257,7 +257,7 @@ def test_an_unknown_tuning_on_the_command_line_is_a_usage_error_listing_the_valu
 ) -> None:
     out = tmp_path / "book.pdf"
     with pytest.raises(SystemExit) as exc:
-        main(["build", str(_carols(tmp_path)), "-o", str(out), "--tuning", "EADG"])
+        main([str(_carols(tmp_path)), str(out), "--tuning", "EADG"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "usage:" in err
@@ -396,9 +396,7 @@ def test_a_bad_slash_chords_option_is_a_usage_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main(
-            ["build", str(_carols(tmp_path)), "-o", "x.pdf", "--slash-chords", "maybe"]
-        )
+        main([str(_carols(tmp_path)), "x.pdf", "--slash-chords", "maybe"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "simplify" in err
@@ -422,7 +420,7 @@ def test_an_unknown_bass_note_builds_without_an_error(
     songs = write_songs(tmp_path / "songs", {"a": "{title:Odd}\n[C/H]la [G/B]la\n"})
     for option in ["simplify", "as-written"]:
         out = tmp_path / f"{option}.pdf"
-        code = main(["build", str(songs), "-o", str(out), "--slash-chords", option])
+        code = main([str(songs), str(out), "--slash-chords", option])
         err = capsys.readouterr().err
         assert code == 0, err
         assert "error" not in err
@@ -448,7 +446,7 @@ def _one_chord_book(tmp_path: Path, chord: str, tuning: str) -> PdfReader:
     folder = tmp_path / f"{chord}-{tuning}"
     write_songs(folder, {"a": f"{{title:Tune}}\n[{chord}]la la la\n"})
     out = tmp_path / f"{chord}-{tuning}.pdf"
-    args = ["build", str(folder), "-o", str(out), "--tuning", tuning]
+    args = [str(folder), str(out), "--tuning", tuning]
     assert main(args + ["--slash-chords", "as-written"]) == 0
     return PdfReader(out)
 
