@@ -8,7 +8,17 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from book_helpers import assert_clean_error, built, page_text, run, write_book
+from book_helpers import (
+    ADDRESS,
+    assert_clean_error,
+    built,
+    git_source,
+    page_text,
+    redirect,
+    run,
+    warning_lines,
+    write_book,
+)
 from pdf_helpers import Run, run_with, runs_on
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
@@ -530,3 +540,153 @@ def test_a_long_title_breaks_over_two_lines_and_a_short_one_stays_on_one(
     if lines == 2:  # balanced: neither line is much shorter than the other
         a, b = (len(r.text) for r in shown)
         assert min(a, b) / max(a, b) >= 0.6
+
+
+# Links that wrap, pictures that point elsewhere, and what a title page of "off" needs.
+
+WRAPPING = [
+    ("Where to get this book", "https://example.org/get"),
+    ("Join our mailing list", "https://example.org/list"),
+    ("Our website", "https://example.org/"),
+    ("Wednesday sessions at the Six Bells", "https://example.org/sessions"),
+    ("Facebook group", "https://example.org/group"),
+    ("Chord charts for beginners", "https://example.org/charts"),
+]
+
+
+def test_links_that_wrap_onto_a_second_row_are_each_centred(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    table = ",\n".join(f'  {{ label = "{a}", url = "{b}" }}' for a, b in WRAPPING)
+    reader = build(tmp_path, capsys, f"links = [\n{table},\n]")
+    width, _ = page_size(reader)
+    rects = [rect for _, rect in web_links(reader)]
+    assert len(rects) == len(WRAPPING)
+    rows: list[list[tuple[float, ...]]] = []
+    for rect in sorted(rects, key=lambda r: -r[1]):  # top row first
+        if rows and abs(rows[-1][0][1] - rect[1]) < 3:
+            rows[-1].append(rect)
+        else:
+            rows.append([rect])
+    assert len(rows) >= 2, "the links did not wrap"
+    for row in rows:
+        centre = (min(r[0] for r in row) + max(r[2] for r in row)) / 2
+        assert abs(centre - width / 2) < 3, row
+
+
+def page_images(reader: PdfReader) -> list[tuple[int, int]]:
+    """(width, height) of every image anywhere on the title page, inside forms too."""
+    found: list[tuple[int, int]] = []
+
+    def walk(resources: object, seen: set[int]) -> None:
+        xobjects = resources.get("/XObject", {}) if resources else {}  # type: ignore[attr-defined]
+        for ref in xobjects.values():
+            obj = ref.get_object()
+            if id(obj) in seen:
+                continue
+            seen.add(id(obj))
+            if obj.get("/Subtype") == "/Image":
+                found.append((int(obj["/Width"]), int(obj["/Height"])))
+            elif "/Resources" in obj:
+                walk(obj["/Resources"], seen)
+
+    walk(reader.pages[0].get("/Resources"), set())
+    return found
+
+
+@pytest.mark.parametrize("form", ["path", "file-url", "xlink-path"])
+def test_an_svg_linking_to_another_file_does_not_pull_it_into_the_book(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], form: str
+) -> None:
+    secret = tmp_path / "elsewhere" / "other.png"
+    secret.parent.mkdir()
+    secret.write_bytes(png_bytes(7, 5))  # 7 x 5: no other picture here is this size
+    where = secret.as_uri() if form == "file-url" else str(secret)
+    attribute = "xlink:href" if form == "xlink-path" else "href"
+    (tmp_path / "books").mkdir()
+    (tmp_path / "books" / "linker.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" width="60" height="30">'
+        f'<image {attribute}="{where}" width="60" height="30"/></svg>',
+        encoding="utf-8",
+    )
+    book = write_book(tmp_path, book='image = "linker.svg"')
+    out = tmp_path / "book.pdf"
+    code, err = run(book, out, capsys=capsys)
+    if code != 0:
+        assert_clean_error(code, err, out, "linker.svg")
+    else:
+        assert (7, 5) not in page_images(PdfReader(out))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '<svg xmlns="http://www.w3.org/2000/svg"',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="60"><rect></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><g>',
+    ],
+)
+def test_an_svg_that_cannot_be_parsed_is_an_error_naming_the_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    (tmp_path / "books").mkdir()
+    (tmp_path / "books" / "broken.svg").write_text(text, encoding="utf-8")
+    book = write_book(tmp_path, book='image = "broken.svg"')
+    out = tmp_path / "book.pdf"
+    code, err = run(book, out, capsys=capsys)
+    assert_clean_error(code, err, out, "broken.svg")
+
+
+def test_with_the_title_page_off_in_the_file_the_image_is_not_needed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "books").mkdir()
+    (tmp_path / "books" / "words.png").write_bytes(b"These are words, not a PNG.")
+    book = write_book(tmp_path, book='image = "words.png"', build="title-page = false")
+    reader = built(book, tmp_path / "book.pdf", capsys=capsys)
+    assert "Test Book" not in title_page(reader)
+
+
+def test_with_the_title_page_off_on_the_command_line_the_image_is_not_needed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "books").mkdir()
+    (tmp_path / "books" / "words.png").write_bytes(b"These are words, not a PNG.")
+    book = write_book(tmp_path, book='image = "words.png"')
+    reader = built(book, tmp_path / "book.pdf", "--title-page", "off", capsys=capsys)
+    assert "Test Book" not in title_page(reader)
+
+
+def test_an_unknown_key_in_a_link_warns_naming_it_and_the_link_still_builds(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    book = write_book(
+        tmp_path,
+        book='links = [{ label = "Site", url = "https://example.org", qr = true }]',
+    )
+    out = tmp_path / "book.pdf"
+    code, err = run(book, out, capsys=capsys)
+    assert code == 0, err
+    warnings = warning_lines(err)
+    assert len(warnings) == 1, err
+    assert "qr" in warnings[0]
+    reader = PdfReader(out)
+    assert "Site" in title_page(reader)
+    assert [a for a, _ in web_links(reader)] == ["https://example.org"]
+
+
+@pytest.mark.usefixtures("isolated_home")
+def test_a_bad_link_is_reported_before_any_git_source_is_fetched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    redirect(monkeypatch, {ADDRESS: tmp_path / "nowhere.git"})
+    book = write_book(
+        tmp_path,
+        sources=git_source(),
+        book='links = [{ label = "Odd one", url = "ftp://example.org/x" }]',
+    )
+    out = tmp_path / "book.pdf"
+    code, err = run(book, out, capsys=capsys)
+    assert_clean_error(code, err, out, "Odd one")
+    assert "carols" not in err
