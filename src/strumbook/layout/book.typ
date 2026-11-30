@@ -288,10 +288,10 @@
   link(target, row)
 }
 
-// The index: one row per song, `index-row-h` apart, each letter in a gutter beside its
-// first song. Rows never wrap, so a page holds a known number of them, and the pages
-// are laid out by count: one column when every song fits on the first page,
-// otherwise two, balanced on the last page.
+// The index: one row per song, `index-row-h` apart. Rows never wrap, so a page holds a
+// known number of them, and the pages are laid out by count: one column when every
+// song fits on the first page, otherwise two, balanced on the last page. Two columns
+// add each letter in a gutter beside its first song.
 #let index-row-h = 18pt
 #let index-head-h = 14mm
 #let index-top = 16mm
@@ -314,9 +314,10 @@
   style(head(lo) + "…")
 }
 
-#let index-entry(song, letter, w) = {
+// `gutter` is the letters' width: 0mm in a one-column index, which has none.
+#let index-entry(song, letter, w, gutter) = {
   let target = label("song-" + song.id)
-  let room = w - letter-w - number-w
+  let room = w - gutter - number-w
   let title(s) = text(12pt, s)
   let artist(s) = text(9.5pt, fill: muted, s)
   // The artist always keeps up to 20mm, so songs that share a title can be told
@@ -330,7 +331,7 @@
   }
   let mark = if letter != none { text(10pt, weight: "bold", fill: red, letter) }
   let row = block(width: w, height: index-row-h, align(horizon, {
-    box(width: letter-w, mark)
+    if gutter > 0mm { box(width: gutter, mark) }
     names
     h(1fr)
     index-number(target)
@@ -344,10 +345,12 @@
   let cols = if n <= rows { 1 } else { 2 }
   let full = page-w - 2 * side
   let w = if cols == 1 { full } else { (full - index-gap) / 2 }
+  // Letters help find a place in a long index; a one-page index needs none.
+  let gutter = if cols == 2 { letter-w } else { 0mm }
   let previous = none
   let entries = ()
   for song in data.index {
-    entries.push(index-entry(song, if song.letter != previous { song.letter }, w))
+    entries.push(index-entry(song, if song.letter != previous { song.letter }, w, gutter))
     previous = song.letter
   }
   let (i, first) = (0, true)
