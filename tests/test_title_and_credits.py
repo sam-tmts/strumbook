@@ -70,7 +70,7 @@ def test_book_order_and_bookmarks(
     assert pages.pages == sorted(pages.pages)
 
 
-def test_title_page_shows_title_edition_and_made_with_and_no_link_strip(
+def test_title_page_shows_title_and_edition_and_no_made_with_or_link_strip(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = build(tmp_path, capsys)
@@ -79,7 +79,7 @@ def test_title_page_shows_title_edition_and_made_with_and_no_link_strip(
     text = page_text(reader, pages.pages_of("Title"))
     assert "Winter Singalong" in text
     assert "Advent 2026" in text
-    assert "Made with StrumBook" in text
+    assert "Made with StrumBook" not in text  # issue #28: the footer is gone
     assert links_on(reader, 0) == []  # no strip, no index links
     strip, _ = split_links(reader, pages.first_page("Index"))
     assert len(strip) == 28  # other pages keep theirs
