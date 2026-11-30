@@ -81,7 +81,9 @@ flowchart LR
   search for one such as "Am7" finds that page; in songs they never are.
   The font, Atkinson Hyperlegible, is bundled in `layout/fonts/`; it has no sharp or
   flat signs, so ♯ and ♭ come from Libertinus Serif, which Typst bundles. System
-  fonts are ignored, so books look the same everywhere.
+  fonts are ignored, so books look the same everywhere. Besides the songs, the
+  title page's image is the one file the renderer reads: `render.py` reads it and
+  passes Typst its bytes, so Typst still reads nothing outside `layout/`.
 - **CLI** (`cli.py`) is one argparse parser with no subcommands. A default output
   goes in the current folder, not beside the book, which may be in a collection's
   repository; an output must end in `.pdf`, so a slip can't overwrite a StrumBook

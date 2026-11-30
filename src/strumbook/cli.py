@@ -47,7 +47,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="the book's title (default: the StrumBook file's title, or the folder's name)",
     )
     parser.add_argument(
-        "--edition", help="the edition line on the title page (default: today's date)"
+        "--edition",
+        help='the edition line on the title page (default: "Last updated" and today\'s '
+        "date)",
     )
     parser.add_argument(
         "--type",

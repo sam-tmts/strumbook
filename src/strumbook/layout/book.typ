@@ -509,11 +509,41 @@
 
 // ---------- title page ----------
 
-#let title-page() = page(margin: (x: side, top: 60mm, bottom: bottom-m))[
+// Everything centred: title, subtitle, image, edition line, tuning line and notes,
+// with the links along the foot. docs/layout.md has a picture.
+#let title-page-w = 150mm // the title's widest; longer titles break, balanced
+#let image-h = 0.42 * 297mm // the image's tallest: 42% of the page's height
+
+// The narrowest width that keeps `body` on as few lines as it takes at `max-w`, so
+// the lines come out about the same length. Typst doesn't balance lines itself.
+#let balanced(body, max-w) = context {
+  let height(w) = measure(block(width: w, body)).height
+  let tallest = height(max-w)
+  let (lo, hi) = (0mm, max-w)
+  for _ in range(12) {
+    let mid = (lo + hi) / 2
+    if height(mid) > tallest { lo = mid } else { hi = mid }
+  }
+  block(width: hi, body)
+}
+
+// The title page's image, from bytes render.py read, scaled to fit the text width
+// and image-h, keeping its shape.
+#let title-image(format) = context {
+  let picture = bytes(json(bytes(sys.inputs.image)))
+  let size = measure(image(picture, format: format))
+  let w = calc.min(page-w - 2 * side, image-h * (size.width / size.height))
+  image(picture, format: format, width: w)
+}
+
+#let title-page() = page(margin: (x: side, top: 20mm, bottom: bottom-m))[
   #heading(level: 1)[Title]
-  #kicker(if data.type == "set-list" [SET LIST] else [SONGBOOK]) \
-  #text(40pt, weight: "bold", data.title) \
-  #if data.subtitle != "" { text(18pt, data.subtitle); linebreak() }
+  #set align(center)
+  #v(1fr)
+  #balanced(text(36pt, weight: "bold", data.title), title-page-w)
+  #if data.subtitle != "" { v(3mm); text(18pt, data.subtitle) }
+  #if data.image != none { v(8mm); title-image(data.image) }
+  #v(8mm)
   #text(14pt, fill: muted)[#data.edition · #data.count]
   // The song diagrams' tuning, only with diagrams, then any other tuning Reference
   // has a chart for. Each chart names its own tuning, so without diagrams: no line.
@@ -527,7 +557,10 @@
       with #others.map(named).join[ and ] in the Reference]]
   }
   #notes-block(data.notes)
-  #place(bottom + left, text(10pt, fill: muted)[Made with StrumBook])
+  #v(2fr)
+  // Each label is one unbreakable tap target, with even space each side so that
+  // every row, when they wrap, is centred.
+  #data.links.map(l => box(inset: (x: 4mm), link(l.url, text(12pt, fill: red, l.label)))).join(" ")
 ]
 
 // ---------- credits ----------

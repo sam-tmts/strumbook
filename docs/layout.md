@@ -10,8 +10,7 @@ prepares; a few rules live in `src/strumbook/book.py`. The values below are name
 they are in the code, which is where to change them. A test checks that this
 document's tables still match the code.
 
-Not covered yet: the title page (with [#28]), and the Reference, Credits, About and
-set-list pages.
+Not covered yet: the Reference, Credits, About and set-list pages.
 
 ## Every page
 
@@ -51,6 +50,57 @@ set-list pages.
 | `strip-h` | `layout/book.typ` | `11mm` | The link strip's height. Tools that find strip links rely on its position: see `scripts/fit_report.py`. |
 | `red` | `layout/book.typ` | `#b3261e` | Page numbers, index letters and the strip's current-page bar. |
 | `muted` | `layout/book.typ` | `#6b7280` | Artists, credits, chorus labels and index page numbers. |
+
+## Title page
+
+The first page, with no page number and no link strip. Everything is centred.
+
+```
+┌────────────────────────────────────────────────┐
+│                                                │
+│                The Cambridge                   │ ← title, 36pt bold, balanced
+│              Ukulele Songbook                  │   over as few lines as it needs
+│               Christmas 2026                   │ ← subtitle, 18pt
+│                                                │
+│        ┌──────────────────────────────┐        │
+│        │                              │        │ ← image, scaled to fit: up to
+│        │          the image           │        │   the full width and 42% of the
+│        │                              │        │   page's height
+│        └──────────────────────────────┘        │
+│                                                │
+│   Last updated 30 November 2026 · 134 songs    │ ← edition line, 14pt grey
+│     Chord shapes: Standard ukulele (GCEA)      │ ← tuning line, 10pt grey
+│                                                │
+│       Bring mince pies. Carols marked …        │ ← notes, 12pt
+│                                                │
+│     Get this book    Join our mailing list     │ ← links, along the foot
+└────────────────────────────────────────────────┘
+```
+
+- **The title,** 36pt bold, is kept to `title-page-w`, narrower than the page. A
+  title that needs more than one line is set at the narrowest width that still fits
+  it on that many lines, so "The Cambridge Ukulele Songbook" breaks into two lines of
+  about the same length, and "Christmas Carols" stays on one ([#28]).
+- **The subtitle,** if any, 18pt, under the title.
+- **The image,** if any (`image` in the StrumBook file): a PNG, JPEG or SVG, scaled to
+  fit the text width and `image-h` of height, keeping its shape. Square corners, no
+  frame.
+- **The edition line,** 14pt grey: "Last updated 30 November 2026" when the book has
+  no edition of its own, or the edition as given ("4th edition, January 2020"), then
+  the song count.
+- **The tuning line,** 10pt grey, just under it: the song diagrams' tuning, and any
+  other tuning the Reference has a chart for. A book without diagrams has none.
+- **The notes,** 12pt, as typed, line breaks and all.
+- **The links** (`links` in the StrumBook file), each label tappable to its address,
+  red, in a row along the foot of the page, wrapping onto a second row if needed.
+- The space above the title is half that between the notes and the links, so a plain
+  book sits in the upper part of the page, and a full one fills it.
+- `--title-page off` leaves it out.
+
+| Name | In | Value | What it does |
+|---|---|---|---|
+| `title-page-w` | `layout/book.typ` | `150mm` | The widest the title gets before it breaks onto another line. |
+| `image-h` | `layout/book.typ` | `0.42 * 297mm` | The tallest the image gets, as a share of the page's height. |
 
 ## Song page
 
