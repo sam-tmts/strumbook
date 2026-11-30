@@ -117,11 +117,7 @@ def test_index_entries_link_to_each_songs_first_page(book: PdfReader) -> None:
     _, entries = split_links(book, pages.first_page("Index"))
     entries.sort(key=lambda link: -link.rect[3])  # top to bottom
     expected = [pages.first_page(title) for title in SONGS]
-    assert [link.target for link in entries] == [
-        *expected,
-        pages.first_page("Reference"),
-        pages.first_page("Credits"),
-    ]
+    assert [link.target for link in entries] == expected  # songs only
 
 
 def test_song_titles_and_page_numbers_link_back_to_the_index(book: PdfReader) -> None:

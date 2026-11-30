@@ -133,7 +133,7 @@ def test_notes_on_on_the_command_line_is_the_same_as_the_default(
     assert _nested(chosen, "Reference") == ["Chord shapes", "Notes in each chord"]
 
 
-def test_the_icon_and_index_row_still_go_to_the_chart(
+def test_the_icon_still_goes_to_the_chart(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = built(
@@ -149,10 +149,6 @@ def test_the_icon_and_index_row_still_go_to_the_chart(
         strip, _ = split_links(reader, n)
         assert len(strip) == STRIP_CELLS, n
         assert strip[-1].target == chart, n
-    _, entries = split_links(reader, pages.first_page("Index"))
-    entries.sort(key=lambda link: -link.rect[3])
-    assert entries[-2].target == chart
-    assert entries[-1].target == pages.first_page("Credits")
 
 
 @pytest.mark.parametrize("value", ["maybe", "true", "off "])

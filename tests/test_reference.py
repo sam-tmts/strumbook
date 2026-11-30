@@ -128,7 +128,7 @@ def test_reference_is_two_pages_with_two_nested_bookmarks(
     assert _children(reader, "Credits") == ["About this book"]  # unchanged
 
 
-def test_icon_index_row_and_strip_on_both_pages_go_to_the_first_reference_page(
+def test_icon_and_strip_on_both_pages_go_to_the_first_reference_page(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     reader = _book(tmp_path, capsys)
@@ -141,10 +141,6 @@ def test_icon_index_row_and_strip_on_both_pages_go_to_the_first_reference_page(
     for n in range(1, pages.page_count):
         strip, _ = split_links(reader, n)
         assert strip[-1].target == first, n
-    _, entries = split_links(reader, pages.first_page("Index"))
-    entries.sort(key=lambda link: -link.rect[3])
-    assert entries[-2].target == first
-    assert entries[-1].target == pages.first_page("Credits")
 
 
 # The chord shapes page.

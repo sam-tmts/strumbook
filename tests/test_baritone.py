@@ -134,7 +134,7 @@ def _assert_tuning(reader: PdfReader, letters: str, heading: str, line: str) -> 
         assert letters in text, title  # the diagram column's heading
         assert other not in text, title
     index = " ".join(_song_text(reader, "Index").split())
-    assert f"Chord shapes {letters}" in index
+    assert "Chord shapes" not in index  # the index lists songs only
 
 
 def test_a_book_with_no_tuning_is_standard_throughout(

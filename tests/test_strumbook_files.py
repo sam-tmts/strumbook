@@ -261,11 +261,7 @@ def test_a_picked_book_is_a_to_z_and_so_is_its_index(
     assert pages.titles == FULL_BOOK
     assert pages.pages == sorted(pages.pages)
     az = [pages.first_page(title) for title in CAROLS]
-    assert index_targets(reader, pages.first_page("Index")) == [
-        *az,
-        pages.first_page("Reference"),
-        pages.first_page("Credits"),
-    ]
+    assert index_targets(reader, pages.first_page("Index")) == az
 
 
 def test_same_file_name_in_two_sources_appears_twice_with_the_artist_to_tell_apart(
