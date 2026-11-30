@@ -81,12 +81,18 @@
 #let block-gap = (if float-mid { 2em } else { 1.2em }) - 3pt
 // A verse or chorus stays on one page, unless it's too long to fit on one.
 #let max-unbroken-lines = 16
+#let chorus-label = text(10pt, style: "italic", fill: muted)[Chorus]
+#let chorus-rule(body) = block(stroke: (left: 2pt + rule), inset: (left: 10pt, y: 2pt), body)
+// A repeated chorus, collapsed: its label alone, beside the chorus rule.
+#let chorus-marker = chorus-rule(chorus-label)
 #let verse(b) = {
   let body = b.lines.map(lyric-line).join()
   let breakable = b.lines.len() > max-unbroken-lines
-  block(breakable: breakable, above: block-gap, below: block-gap, if b.chorus {
-    block(stroke: (left: 2pt + rule), inset: (left: 10pt, y: 2pt), {
-      block(below: 0.5em, text(10pt, style: "italic", fill: muted)[Chorus])
+  block(breakable: breakable, above: block-gap, below: block-gap, if b.repeat {
+    chorus-marker
+  } else if b.chorus {
+    chorus-rule({
+      block(below: 0.5em, chorus-label)
       body
     })
   } else { body })
