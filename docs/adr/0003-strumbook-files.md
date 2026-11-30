@@ -3,10 +3,12 @@
 Status: Accepted. Date: 2026-11-27. Issues: #12, #13.
 
 **Changed 2026-11-30 (#74):** the four tables became three. The settings moved from
-`[build]` into `[book]`, with the same names and values, so one table holds everything
-about the book and a setting can't sit in the wrong one. A file with a `[build]` table
-is now an error that says where its settings go. The three layers are unchanged, with
-`[book]` as the second. The decision below is kept as it was made.
+`[build]` into `[book]`, with the same names and values, so settings sit with the
+rest of the book's details. A file with a `[build]` table is now an error that says
+where its settings go. The three layers are unchanged, with `[book]` as the second.
+New options now go in `[book]`, so a setting's name can never be one of `[book]`'s own
+keys (`title`, `type`, `edition`, `subtitle`, `image`, `notes`, `links`). The decision
+below is kept as it was made.
 
 ## Context
 

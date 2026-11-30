@@ -73,6 +73,7 @@ _COLON = re.compile(r"([\w-]+)\s*:\s*(.*)")  # title: Carols
 _UNQUOTED = re.compile(r"([\w-]+)\s*=\s*([^\s\"'\[{].*)")  # title = Carols
 # Settings that are true or false, written on or off on the command line.
 _ON_OFF = {k for k, v in TYPES["song-library"].items() if isinstance(v, bool)}
+_SETTINGS = set(TYPES["song-library"])
 
 
 @dataclass(frozen=True)
@@ -103,11 +104,12 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
     try:
         if "build" in data:  # its settings moved under [book] (#74)
             raise BuildError(
-                "[build] is now part of [book]: move its settings under [book]"
+                "[build] is now part of [book]: move its settings under [book], above "
+                "the next table"
             )
         warnings = _unknown(data, {"book", "sources", "songs"}, "")
         book = _table(data, "book")
-        warnings += _unknown(book, _BOOK_KEYS | set(TYPES["song-library"]), "[book]")
+        warnings += _unknown(book, _BOOK_KEYS | _SETTINGS, "[book]")
         title = _text(book, "title", "[book]")
         if not title:
             raise BuildError('the book needs a title: add title = "…" under [book]')
@@ -118,7 +120,7 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
                 f'[book] type "{kind}" isn\'t a type of book: use {_either(TYPES)}'
             )
 
-        settings = {k: v for k, v in book.items() if k in TYPES["song-library"]}
+        settings = {k: v for k, v in book.items() if k in _SETTINGS}
         if isinstance(settings.get("tuning"), str):  # any case, and its synonyms
             settings["tuning"] = tuning(settings["tuning"]) or settings["tuning"]
         if "reference-charts" in settings:  # a list of tunings, in order
@@ -428,9 +430,7 @@ def _slip_advice(found: str) -> str | None:
     """How to write `found` in TOML, if it's one of the likeliest slips."""
     if match := _CHORDPRO.fullmatch(found):
         key, value = match.groups()
-        under = (
-            " under [book]" if key in _BOOK_KEYS | TYPES["song-library"].keys() else ""
-        )
+        under = " under [book]" if key in _BOOK_KEYS | _SETTINGS else ""
         return (
             f"{found!r} is how a ChordPro song writes it; in a StrumBook file, "
             f"write {_toml_form(key, value)}{under}"

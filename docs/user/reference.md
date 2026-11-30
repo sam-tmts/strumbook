@@ -73,8 +73,6 @@ for a later version still builds.
 | `notes` | Plain text for the title page, printed as typed. A blank line starts a new paragraph | None |
 | `links` | Links along the foot of the title page: see below | None |
 
-`[book]` also holds the book's settings: see [Settings](#settings).
-
 `links` is a list of `{ label = "…", url = "…" }`, printed in order:
 
 | Key | Value |
@@ -93,8 +91,12 @@ Only the label is printed. StrumBook never visits the addresses.
 
 #### Settings
 
-`[book]` also takes the same settings as the [options](#options), without the `--`,
-and with `true` and `false` for on and off. The defaults depend on the type.
+`[book]` also takes the book's settings: the same as the [options](#options), without
+the `--`, and with `true` and `false` for on and off. The defaults depend on the type.
+
+Put settings with `[book]`'s other keys, before the next table: in TOML, a key belongs
+to the table above it. A setting written under `[songs]` gets a warning and is
+ignored.
 
 | Key | Value | Song library | Set list |
 |---|---|---|---|
@@ -179,9 +181,9 @@ Settings come in three layers, each overriding the one before:
 
 1. **The type's defaults**, from `--type`, otherwise the StrumBook file's `type`,
    otherwise `song-library`.
-2. **The StrumBook file's settings,** under `[book]`. These still apply when `--type` changes the
-   type. A file with sets builds only as a set list, and one with `include` only as a
-   song library.
+2. **The StrumBook file's settings,** under `[book]`. These still apply when `--type`
+   changes the type. A file with sets builds only as a set list, and one with
+   `include` only as a song library.
 3. **The command line's options.** `--title` and `--edition` override the StrumBook
    file's `title` and `edition` too.
 
