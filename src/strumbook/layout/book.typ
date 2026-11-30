@@ -515,7 +515,7 @@
   #set align(center)
   #v(1fr)
   #balanced(text(36pt, weight: "bold", data.title), title-page-w)
-  #if data.subtitle != "" { v(1mm); text(18pt, data.subtitle) }
+  #if data.subtitle != "" { v(3mm); text(18pt, data.subtitle) }
   #if data.image != none { v(8mm); title-image(data.image.format) }
   #v(8mm)
   #text(14pt, fill: muted)[#data.edition · #data.count]
