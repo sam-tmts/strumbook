@@ -258,6 +258,7 @@ def test_rows_are_about_18pt_apart_and_the_whole_row_is_one_link(
 
 
 MARGIN = 16 / 25.4 * 72  # the page's side margin, 16mm, in points
+STRIP_DEPTH = 21 / 25.4 * 72  # the link strip's depth from the page's foot
 
 TWO_COLUMNS = {**SMALL, **{f"Zz Filler {n:02d}": "Some Artist" for n in range(32)}}
 
@@ -271,7 +272,8 @@ def gutter_letters(reader: PdfReader) -> list[Run]:
         if r.colour == RED
         and r.bold
         and r.text.strip().isalpha()
-        and r.y > 40  # the link strip sits at the page's edge
+        # the link strip lies within 21mm of the page's foot (y is down from the top)
+        and r.y < float(reader.pages[page].mediabox.height) - STRIP_DEPTH
     ]
 
 
