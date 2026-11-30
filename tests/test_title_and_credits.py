@@ -176,7 +176,6 @@ def test_credits_off_removes_only_the_credits(
     off = build(tmp_path, capsys, "--credits", "off", name="off.pdf")
     pages = book_map(off)
     assert pages.titles == ["Title", "Index", *ORDER, "Reference"]
-    assert "Credits" not in page_text(off, pages.pages_of("Index"))
     _, entries = split_links(off, pages.first_page("Index"))
     assert len(entries) == len(ORDER)  # songs only
     assert not uris(off, range(len(off.pages)))

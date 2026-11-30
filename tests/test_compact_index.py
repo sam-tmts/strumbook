@@ -476,3 +476,98 @@ def test_a_long_artist_is_cut_short_with_an_ellipsis_never_wrapped(
     assert len({r.y for r in row.runs}) == 1
     assert row.number.text.strip() == str(pages.first_page("Zither Song") + 1)
     assert row.link.target == pages.first_page("Zither Song")
+
+
+# A long title never pushes the artist out of a narrow column.
+
+
+def columns(reader: PdfReader, page: int) -> tuple[list[Row], list[Row]]:
+    half = float(reader.pages[page].mediabox.width) / 2
+    rows = rows_on(reader, page)
+    return (
+        [r for r in rows if r.link.rect[0] < half],
+        [r for r in rows if r.link.rect[0] >= half],
+    )
+
+
+def test_a_long_title_leaves_room_for_the_artist_in_a_two_column_index(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+
+    title = "Zz The Long And Winding Road Of Songs Again"
+    assert len(title) >= 40
+    songs = {**many(40), title: "Pat Whitfield Jr"}
+    reader = build(tmp_path, songs, capsys)
+    assert len(columns(reader, book_map(reader).first_page("Index"))[1]) > 0
+    row = next(r for r in all_rows(reader) if r.title.startswith("Zz "))
+    assert row.title.endswith("…")
+    assert row.artist.startswith("Pat Whit")
+    assert len({r.y for r in row.runs}) == 1  # still one line
+
+
+def test_two_songs_with_the_same_long_title_differ_by_artist_in_the_index(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = "Zz The Very Long Shared Song Title Here"
+    for name, artist in [("left", "Ann Poet"), ("right", "Bob Writer")]:
+        write_songs(
+            tmp_path / name,
+            {title: f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La\n"},
+        )
+    write_songs(
+        tmp_path / "filler",
+        {t: f"{{title:{t}}}\n{{artist:Some Artist}}\n[G]La\n" for t in many(40)},
+    )
+    sources = "".join(
+        f"[sources.{n}]\npath = '{tmp_path / n}'\n" for n in ("left", "right", "filler")
+    )
+    book = write_book(tmp_path, sources=sources, title=BOOK_TITLE)
+    reader = built(book, tmp_path / "book.pdf", capsys=capsys)
+    assert len(columns(reader, book_map(reader).first_page("Index"))[1]) > 0
+    rows = [r for r in all_rows(reader) if r.title.startswith("Zz ")]
+    assert len(rows) == 2
+    assert rows[0].artist != rows[1].artist
+    assert {r.artist[:3] for r in rows} == {"Ann", "Bob"}
+
+
+def test_a_short_title_and_artist_stay_whole_in_a_two_column_index(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    songs = {**many(40), "Zz Short Tune": "Ann Poet"}
+    reader = build(tmp_path, songs, capsys)
+    row = next(r for r in all_rows(reader) if r.title.startswith("Zz "))
+    assert row.title == "Zz Short Tune"
+    assert row.artist == "Ann Poet"
+
+
+# Where one column becomes two, and two pages become three.
+
+
+def test_37_songs_are_one_column_and_38_are_two_balanced_columns_on_one_page(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    one = build(tmp_path / "a", many(37), capsys)
+    pages = book_map(one).pages_of("Index")
+    assert len(pages) == 1
+    left, right = columns(one, pages[0])
+    assert (len(left), len(right)) == (37, 0)
+    two = build(tmp_path / "b", many(38), capsys)
+    pages = book_map(two).pages_of("Index")
+    assert len(pages) == 1
+    left, right = columns(two, pages[0])
+    assert (len(left), len(right)) == (19, 19)
+
+
+def test_200_songs_take_three_index_pages_and_the_last_is_balanced(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reader = build(tmp_path, many(200), capsys)
+    pages = book_map(reader).pages_of("Index")
+    assert len(pages) == 3
+    left, right = columns(reader, pages[-1])
+    assert left
+    assert right
+    assert abs(len(left) - len(right)) <= 1
+    assert len(all_rows(reader)) == 200
