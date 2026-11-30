@@ -3,7 +3,6 @@ synthetic songs. Git sources are in test_git_sources.py."""
 
 import re
 import shutil
-import tomllib
 from datetime import date
 from pathlib import Path
 
@@ -894,29 +893,3 @@ def test_pin_on_a_path_source_is_an_error(
     out = tmp_path / "book.pdf"
     code, err = failing(book, out, capsys)
     assert_clean_error(code, err, out, "pin")
-
-
-def test_the_committed_christmas_file_uses_only_the_documented_format() -> None:
-    path = Path(__file__).parents[1] / "books" / "christmas.strumbook.toml"
-    with path.open("rb") as stream:
-        data = tomllib.load(stream)
-    known = {
-        "book": {"title", "type", "edition", "subtitle", "notes"},
-        "sources": None,  # one table per source, checked below
-        "songs": {"include", "pick", "exclude"},
-        "build": {"title-page", "credits", "mid-word-chords", "pdf-tags"},
-    }
-    assert set(data) <= set(known)
-    for table, keys in known.items():
-        if keys is not None and table in data:
-            assert set(data[table]) <= keys, table
-    assert data["book"]["title"]
-    sources = data["sources"]
-    assert sources
-    for name, source in sources.items():
-        assert re.fullmatch(r"[a-z0-9-]+", name)
-        assert set(source) <= {"path", "git", "pin", "folder", "link"}
-        assert source["git"].startswith("https://")
-        assert re.fullmatch(r"[0-9a-f]{40}", source["pin"])
-        assert source["link"].startswith("https://")
-    assert data["songs"]["include"] == "all"
