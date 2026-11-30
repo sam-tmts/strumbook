@@ -8,6 +8,7 @@ from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject
 
 FIXTURES = Path(__file__).parent / "fixtures" / "carols"
+STRIP_TOP = 59.5  # 21mm in points
 STRIP_CELLS = 28  # Index, A-Z, Reference
 
 
@@ -56,12 +57,12 @@ def links_on(reader: PdfReader, page_number: int) -> list[Link]:
 def split_links(reader: PdfReader, page_number: int) -> tuple[list[Link], list[Link]]:
     """Return (strip links left to right, all other links) for a page.
 
-    The strip is the equal-sized links in the bottom band of the page. Its cell
-    count depends on the style and options.
+    The strip is the equal-sized links at the foot of the page, 5-16mm up; its cell
+    count depends on the style and options. The body stops at the 26mm margin, so a
+    link is strip only if its top is below 21mm.
     """
-    height = float(reader.pages[page_number].mediabox.height)
     links = links_on(reader, page_number)
-    strip = [link for link in links if (link.rect[1] + link.rect[3]) / 2 < height / 4]
+    strip = [link for link in links if link.rect[3] < STRIP_TOP]
     strip.sort(key=lambda link: link.rect[0])
     return strip, [link for link in links if link not in strip]
 

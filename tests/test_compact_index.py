@@ -140,7 +140,7 @@ def test_each_song_is_one_row_of_title_artist_and_page_number(
         assert row.title_runs
         assert {r.size for r in row.title_runs} == {12.0}
         assert row.artist == SMALL[title]
-        assert {r.size for r in row.artist_runs} == {pytest.approx(9.5, abs=0.3)}
+        assert all(r.size == pytest.approx(9.5, abs=0.3) for r in row.artist_runs)
         assert row.artist_runs[0].x > row.title_runs[-1].x
         assert row.number.x > row.artist_runs[-1].x
         assert row.number.text.strip() == str(pages.first_page(title) + 1)
@@ -264,7 +264,7 @@ def test_the_index_has_no_reference_or_credits_rows_but_their_bookmarks_remain(
     text = " ".join(reader.pages[n].extract_text() for n in index)
     for word in ["Reference", "Credits", "Chord shapes"]:
         assert word not in text
-    targets = {link.target for n in index for link in rows_on(reader, n)}
+    targets = {row.link.target for n in index for row in rows_on(reader, n)}
     assert targets == {pages.first_page(t) for t in SMALL}
     assert len(all_rows(reader)) == len(SMALL)
     credits = next(
