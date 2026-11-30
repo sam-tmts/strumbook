@@ -50,6 +50,18 @@ SLIPS = {
         5,
         'include = "all"',
     ),
+    "a directive for a setting under [book]": (
+        '[book]\ntitle = "Carols"\n{credits: off}\n',
+        "{credits: off}",
+        3,
+        "credits = false under [book]",
+    ),
+    "a directive for a choice setting under [book]": (
+        '[book]\ntitle = "Carols"\n{tuning: DGBE}\n',
+        "{tuning: DGBE}",
+        3,
+        'tuning = "DGBE" under [book]',
+    ),
     "text without quotes": (
         "[book]\ntitle = Carols\n",
         "title = Carols",

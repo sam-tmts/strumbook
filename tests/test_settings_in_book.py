@@ -218,8 +218,9 @@ def test_the_command_line_overrides_a_choice_in_book(
         '[build]\nreference-charts = ["GCEA", "DGBE"]\n',
         "[build]\n",  # even an empty one
         "[build]\nglitter = true\n",  # even with a key that wouldn't be known
+        '[build]\ncredits = "maybe"\n',  # even with a bad value
     ],
-    ids=["a setting", "reference-charts", "empty", "unknown key"],
+    ids=["a setting", "reference-charts", "empty", "unknown key", "bad value"],
 )
 def test_a_build_table_is_an_error_saying_where_its_settings_go(
     table: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -236,6 +237,8 @@ def test_a_build_table_is_an_error_saying_where_its_settings_go(
         "move its settings under [book]",
     )
     assert error_lines(err)[0].startswith(f"error: {NAME}: [build] is now part of")
+    assert error_lines(err)[0].endswith(", above the next table"), err
+    assert not warning_lines(err), err
     assert "Traceback" not in err
 
 
@@ -250,6 +253,23 @@ def test_a_build_table_stops_the_build_even_with_options_on_the_command_line(
     out = tmp_path / "book.pdf"
     code, err = run(book, out, "--credits", "on", capsys=capsys)
     assert_clean_error(code, err, out, "[build] is now part of [book]")
+
+
+def test_the_build_error_comes_before_the_missing_title_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    text = '[sources.s]\npath = "."\n\n[songs]\ninclude = "all"\n\n[build]\ncredits = false\n'
+    out = tmp_path / "book.pdf"
+    code, err = run(_named(tmp_path, text), out, capsys=capsys)
+    assert_clean_error(
+        code,
+        err,
+        out,
+        f"{NAME}: [build] is now part of [book]",
+        "move its settings under [book]",
+        ", above the next table",
+    )
+    assert "title" not in err
 
 
 # --- Unknown keys under [book] still warn -----------------------------------------
