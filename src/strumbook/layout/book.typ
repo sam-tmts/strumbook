@@ -3,7 +3,7 @@
 // running order, then each set's break page and songs; the index, Reference and
 // credits are optional.
 // All content arrives as JSON in sys.inputs.data, from strumbook/render.py.
-// In "measure" mode it lays out the index and each song with and without diagrams,
+// In "measure" mode it lays out each song with and without diagrams,
 // and reports their page spans as <pages> metadata for render.py to read back.
 #let data = json(bytes(sys.inputs.data))
 #let measuring = sys.inputs.at("mode", default: "book") == "measure"
@@ -244,7 +244,7 @@
   context counter(page).at(target).first()
 })
 
-// The whole row, padding included, is the tap target.
+// The whole row, padding included, is the tap target. (The running order's rows.)
 #let index-row(body, number, target, pad: 2.6mm) = {
   let row = block(
     width: 100%,
@@ -255,43 +255,88 @@
   if measuring { row } else { link(target, row) }
 }
 
-#let group-head(t) = block(above: 5mm, below: 0mm, text(10pt, weight: "bold", fill: red, t))
+// The index: one row per song, `index-row-h` apart, each letter in a gutter beside its
+// first song. Rows never wrap, so a page holds a known number of them, and the pages
+// are laid out by count: one column when every song fits on the first page,
+// otherwise two, balanced on the last page.
+#let index-row-h = 18pt
+#let index-head-h = 14mm
+#let index-top = 16mm
+#let index-gap = 8mm
+#let letter-w = 5mm
+#let number-w = 9mm
+// Every page keeps the heading's room, clear of the page number.
+#let index-rows = int(calc.floor((297mm - index-top - bottom-m - index-head-h) / index-row-h))
 
-#let index-page() = page(
-  margin: (x: side, top: 16mm, bottom: bottom-m),
-  foreground: page-furniture("index"),
-)[
-  #heading(level: 1, bookmarked: not measuring)[Index] <index>
-  #kicker[INDEX] \
-  #text(26pt, weight: "bold", data.title) \
-  #text(10pt, fill: muted, data.count)
-  #v(4mm)
-  #columns(if measuring { 1 } else { data.index_columns }, gutter: 8mm, {
-    let previous = none
-    for song in data.index {
-      if song.letter != previous { group-head(song.letter) }
-      previous = song.letter
-      let target = label("song-" + song.id)
-      [#index-row(
-        [#song.title #h(1.5mm) #text(10pt, fill: muted, song.artist)],
-        index-number(target),
-        target,
-      ) #label("index-" + song.id)]
+// `s` set by `style`, cut short with an ellipsis to fit `w`. Needs context.
+#let shorten(s, style, w) = {
+  if measure(style(s)).width <= w { return style(s) }
+  let cs = s.clusters()
+  let head(n) = if n == 0 { "" } else { cs.slice(0, n).join().trim() }
+  let (lo, hi) = (0, cs.len())
+  while lo < hi {
+    let mid = calc.ceil((lo + hi) / 2)
+    if measure(style(head(mid) + "…")).width <= w { lo = mid } else { hi = mid - 1 }
+  }
+  style(head(lo) + "…")
+}
+
+#let index-entry(song, letter, w) = {
+  let target = label("song-" + song.id)
+  let room = w - letter-w - number-w
+  let title(s) = text(12pt, s)
+  let artist(s) = text(9.5pt, fill: muted, s)
+  // The title first; the artist gets what's left, if that's worth having.
+  let names = context {
+    let tw = measure(title(song.title)).width
+    if song.artist == "" or tw + 1.5mm + 12mm > room { shorten(song.title, title, room) } else {
+      title(song.title)
+      h(1.5mm)
+      shorten(song.artist, artist, room - tw - 1.5mm)
     }
-    if data.reference_page or data.credits { group-head[Reference] }
-    if data.reference_page {
-      for chart in data.charts {
-        index-row(
-          [Chord shapes #h(1.5mm) #text(10pt, fill: muted, chart.letters)],
-          index-number(label(chart.label)),
-          label(chart.label),
-        )
-      }
-    }
-    if data.credits { index-row([Credits], index-number(<credits>), <credits>) }
-  })
-  #report("index", "", <index>)
-]
+  }
+  let mark = if letter != none { text(10pt, weight: "bold", fill: red, letter) }
+  let row = block(width: w, height: index-row-h, align(horizon, {
+    box(width: letter-w, mark)
+    names
+    h(1fr)
+    index-number(target)
+  }))
+  [#link(target, row) #label("index-" + song.id)]
+}
+
+#let index-page() = {
+  let n = data.index.len()
+  let rows = index-rows
+  let cols = if n <= rows { 1 } else { 2 }
+  let full = page-w - 2 * side
+  let w = if cols == 1 { full } else { (full - index-gap) / 2 }
+  let previous = none
+  let entries = ()
+  for song in data.index {
+    entries.push(index-entry(song, if song.letter != previous { song.letter }, w))
+    previous = song.letter
+  }
+  let (i, first) = (0, true)
+  while i < n {
+    let take = calc.min(cols * rows, n - i)
+    let left = if cols == 1 or take == 2 * rows { calc.min(rows, take) } else { calc.ceil(take / 2) }
+    page(margin: (x: side, top: index-top, bottom: bottom-m), foreground: page-furniture("index"))[
+      #block(height: index-head-h, below: 0pt, if first [
+        #heading(level: 1)[Index] <index>
+        #text(22pt, weight: "bold")[Index]
+      ])
+      #grid(
+        columns: (w,) * cols,
+        column-gutter: index-gap,
+        stack(..entries.slice(i, i + left)),
+        ..if cols == 2 { (stack(..entries.slice(i + left, i + take)),) },
+      )
+    ]
+    i += take
+    first = false
+  }
+}
 
 // ---------- set lists ----------
 
@@ -401,7 +446,7 @@
   #kicker(if data.type == "set-list" [SET LIST] else [SONGBOOK]) \
   #text(40pt, weight: "bold", data.title) \
   #if data.subtitle != "" { text(18pt, data.subtitle); linebreak() }
-  #text(14pt, fill: muted, data.edition)
+  #text(14pt, fill: muted)[#data.edition · #data.count]
   // The song diagrams' tuning, only with diagrams, then any other tuning Reference
   // has a chart for. Each chart names its own tuning, so without diagrams: no line.
   #if data.chord_diagrams {
@@ -481,7 +526,6 @@
 // ---------- the book ----------
 
 #if measuring {
-  index-page()
   for song in data.songs {
     song-page(song, true, "-with")
     song-page(song, false, "-without")

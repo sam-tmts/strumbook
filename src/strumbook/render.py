@@ -103,7 +103,6 @@ def render(
             song["show_diagrams"] = settings["chords"] and show_diagrams(
                 n, with_, without
             )
-        data["index_columns"] = 1 if spans["index", ""] == 1 else 2
         pdf = typst.compile(
             str(LAYOUT / "book.typ"),
             sys_inputs={"data": json.dumps(data)},
