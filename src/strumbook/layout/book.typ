@@ -91,7 +91,8 @@
 #let chorus-marker = chorus-rule(chorus-label)
 #let verse(b) = {
   let body = b.lines.map(lyric-line).join()
-  let breakable = b.lines.len() > max-unbroken-lines
+  // Count lyric lines only: a chorus's gaps (#59) don't count.
+  let breakable = b.lines.filter(l => l.len() > 0).len() > max-unbroken-lines
   block(breakable: breakable, above: block-gap, below: block-gap, if b.repeat {
     chorus-marker
   } else if b.chorus {
