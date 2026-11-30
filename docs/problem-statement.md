@@ -30,9 +30,9 @@ extras.
 
 1. **Songs live as [ChordPro](https://www.chordpro.org/) files** in each group's own Git
    repository, with notes and attribution in each file on a best-effort basis.
-2. **An importer drafts ChordPro** from existing PDFs or from pasted chords-over-lyrics
-   text, and a person checks each song. Imports arrive as pull requests, so the check
-   is the review.
+2. **A converter drafts ChordPro** from existing PDFs or from pasted chords-over-lyrics
+   text, and a person checks each song. It's a separate tool, not part of StrumBook.
+   Converted songs arrive as pull requests, so the check is the review.
 3. **Books are built from one or more collections**, either every song or a set list in
    running order. For example:
    - **a group's songbook:** hundreds of songs, everything in one or more collections,
@@ -54,7 +54,7 @@ extras.
 
 **Parked for later:** a flexible app or web view, transposing at the reader's request,
 half-page turns, text size the reader can change, and a group website for voting on
-songs. (Rewriting capo songs on import, and trying a larger fixed text size in the
+songs. (Rewriting capo songs on conversion, and trying a larger fixed text size in the
 tablet style, are not parked.)
 
 ## Ground rules
@@ -85,7 +85,7 @@ removed, and two hyphens between title and artist (for example
 `the-holly-and-the-ivy--traditional.cho`). References to a song leave off `.cho`.
 
 Each song has at least a title and artist, a sort title when the title starts with
-"The", and the file it was imported from, if any. How a song records its rights is
+"The", and the file it was converted from, if any. How a song records its rights is
 still to be decided.
 
 ```text
@@ -141,7 +141,7 @@ Tried with ChordPro 6.101 in November 2026.
 - **Songs written for guitar with a capo**: `--decapo` rewrites them in the key they
   sound in. It printed A♯ and D♯ where B♭ and E♭ were expected;
   `settings.transpose-sf-key=true` may fix that (still to confirm).
-- **Possible importer help**: `--a2crd` converts chords-over-lyrics text to ChordPro.
+- **Possible converter help**: `--a2crd` converts chords-over-lyrics text to ChordPro.
 - **Quirk**: give `--config` once for each preset; the comma-separated form didn't work.
 - **Installing on macOS**: the app isn't signed. Record how to install it safely
   (official download, checksum if published) when ChordPro becomes a dependency.
