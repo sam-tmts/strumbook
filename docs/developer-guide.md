@@ -1,7 +1,8 @@
 # Developer guide
 
 The tools, commands and conventions for working on StrumBook. For how the code is
-structured, see [architecture](architecture.md).
+structured, see [architecture](architecture.md); for how StrumBook's messages, help
+and books should sound, see the [writing guide](writing-guide.md).
 
 ## Tools
 
