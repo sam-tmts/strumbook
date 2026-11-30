@@ -41,12 +41,14 @@ def write_book(
     title: str = "Test Book",
     name: str = "test.strumbook.toml",
 ) -> Path:
-    """Write a StrumBook file into <tmp_path>/books/ and return its path."""
+    """Write a StrumBook file into <tmp_path>/books/ and return its path. `build` is
+    settings, written under [book] (the name is kept from when they had a table)."""
     folder = tmp_path / "books"
     folder.mkdir(exist_ok=True)
-    text = f'[book]\ntitle = "{title}"\n{book}\n{sources}\n[songs]\n{songs}\n'
-    if build:
-        text += f"\n[build]\n{build}\n"
+    # Settings (`build`) are keys of [book], after the book's own.
+    text = (
+        f'[book]\ntitle = "{title}"\n{book}\n{build}\n\n{sources}\n[songs]\n{songs}\n'
+    )
     path = folder / name
     path.write_text(text, encoding="utf-8")
     return path

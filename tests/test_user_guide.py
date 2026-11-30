@@ -143,7 +143,6 @@ def test_the_reference_names_every_table_and_key() -> None:
         "[sources.<name>]",
         "[songs]",
         "[[songs.set]]",
-        "[build]",
     }
     text = read_text(REFERENCE)
     missing = sorted(w for w in keys | tables if f"`{w}`" not in text)
@@ -156,10 +155,10 @@ def test_the_reference_says_credits_off_is_credits_false() -> None:
     assert "credits = false" in text
 
 
-def test_the_reference_shows_no_on_or_off_as_a_build_value() -> None:
+def test_the_reference_shows_no_on_or_off_as_a_setting_value() -> None:
     text = read_text(REFERENCE)
-    heading = re.search(r"^(#+) .*\[build\].*$", text, re.MULTILINE)
-    assert heading, "the reference has no heading for [build]"
+    heading = re.search(r"^(#+) Settings\s*$", text, re.MULTILINE)
+    assert heading, "the reference has no Settings heading under [book]"
     rest = text[heading.end() :]
     end = re.search(rf"^#{{1,{len(heading.group(1))}}} ", rest, re.MULTILINE)
     section = rest[: end.start()] if end else rest
@@ -169,7 +168,7 @@ def test_the_reference_shows_no_on_or_off_as_a_build_value() -> None:
         if line.lstrip().startswith("|")
         for c in line.strip().strip("|").split("|")
     ]
-    assert cells, "the [build] section has no table"
+    assert cells, "the Settings section has no table"
     assert not [c for c in cells if c.lower() in {"on", "off"}]
     assert "true" in cells
 
@@ -229,10 +228,10 @@ def test_the_baritone_example_is_the_same_book_in_baritone(
 ) -> None:
     plain = read_book_file(EXAMPLES / EXAMPLE_NAMES[0])
     baritone = read_book_file(EXAMPLES / EXAMPLE_NAMES[1])
-    assert baritone.build.get("tuning") == "DGBE"
-    assert "tuning" not in plain.build
+    assert baritone.settings.get("tuning") == "DGBE"
+    assert "tuning" not in plain.settings
     assert toml_of(EXAMPLE_NAMES[1])["songs"] == toml_of(EXAMPLE_NAMES[0])["songs"]
-    assert toml_of(EXAMPLE_NAMES[1])["build"] == {"tuning": "baritone"}
+    assert toml_of(EXAMPLE_NAMES[1])["book"]["tuning"] == "baritone"
 
 
 def test_the_set_list_example_has_two_timed_sets_with_notes_and_spares(
@@ -256,10 +255,18 @@ def test_the_set_list_example_has_two_timed_sets_with_notes_and_spares(
 
 def test_the_examples_use_only_the_documented_format() -> None:
     known = {
-        "book": {"title", "type", "edition", "subtitle", "notes", "image", "links"},
+        "book": {
+            "title",
+            "type",
+            "edition",
+            "subtitle",
+            "notes",
+            "image",
+            "links",
+            *bookfile.TYPES["song-library"],
+        },
         "sources": None,  # one table per source, checked below
         "songs": {"include", "pick", "exclude", "set", "spares"},
-        "build": set(bookfile.TYPES["song-library"]),
     }
     for name in EXAMPLE_NAMES:
         data = toml_of(name)
@@ -425,11 +432,11 @@ def bool_defaults() -> list[tuple[str, bool, bool]]:
     ]
 
 
-def test_the_build_table_defaults_match_the_code() -> None:
-    rows = table_rows(section_after("### `[build]`"))
+def test_the_settings_table_defaults_match_the_code() -> None:
+    rows = table_rows(section_after("#### Settings"))
     wrong = []
     for key, library, set_list in bool_defaults():
-        assert key in rows, f"[build] table has no row for {key}"
+        assert key in rows, f"the Settings table has no row for {key}"
         _, in_library, in_set_list = rows[key][:3]
         if key != "set-breaks" and in_library != f"`{str(library).lower()}`":
             wrong.append(f"{key} song library: {in_library}")

@@ -256,7 +256,7 @@ def test_help_has_our_own_words_for_help_and_version(
     [
         "Build a book for a tablet: strumbook BOOK [OUTPUT.pdf].",
         "BOOK is a StrumBook file (.strumbook.toml) or a folder of songs (.cho files).",
-        "Options here override the StrumBook file's [build] settings.",
+        "Options here override the StrumBook file's [book] settings.",
         (
             "where to write the book (default: the StrumBook file's or folder's "
             "name, ending .pdf, in the folder you're in)"

@@ -234,7 +234,7 @@ def test_a_bad_value_in_build_is_a_one_line_error(
 ) -> None:
     out = tmp_path / "b.pdf"
     code, err = run(_library(tmp_path, line), out, capsys=capsys)
-    assert_clean_error(code, err, out, "[build] chords must be true or false")
+    assert_clean_error(code, err, out, "[book] chords must be true or false")
 
 
 # Set lists.
@@ -250,11 +250,11 @@ def test_a_set_list_has_no_diagrams_by_default(
     assert not _dots(reader, _pages_range(pages))
 
 
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_a_set_list_can_bring_diagrams_back(
     where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    if where == "build":
+    if where == "book":
         book, flags = _setlist(tmp_path, "chords = true"), []
     else:
         book, flags = _setlist(tmp_path), ["--chords", "on"]
@@ -351,11 +351,11 @@ def test_a_set_list_by_default_prints_no_diagram_warnings_and_counts_none(
     assert "0 warnings" in captured.out
 
 
-@pytest.mark.parametrize("where", ["build", "command line"])
+@pytest.mark.parametrize("where", ["book", "command line"])
 def test_a_set_list_with_diagrams_on_warns_about_a_missing_diagram(
     where: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    if where == "build":
+    if where == "book":
         book, flags = _setlist_with_unknown_chord(tmp_path, "chords = true"), []
     else:
         book, flags = _setlist_with_unknown_chord(tmp_path), ["--chords", "on"]

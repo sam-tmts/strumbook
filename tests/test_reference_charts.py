@@ -511,6 +511,6 @@ def test_a_bad_value_in_the_file_is_one_error_naming_the_key_and_listing_the_val
 ) -> None:
     out = tmp_path / "b.pdf"
     code, err = run(_library(tmp_path, setting), out, capsys=capsys)
-    assert_clean_error(code, err, out, "[build] reference-charts")
+    assert_clean_error(code, err, out, "[book] reference-charts")
     for name in VALUES:
         assert name in err
