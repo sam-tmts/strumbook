@@ -10,14 +10,95 @@ from book_helpers import built, write_book, write_songs
 from pdf_helpers import (
     STRIP_CELLS,
     Link,
-    Run,
     book_map,
-    rules_on,
-    runs_on,
     split_links,
     text_of,
 )
 from pypdf import PdfReader
+from pypdf.generic import ContentStream
+
+
+@dataclass(frozen=True)
+class Run:
+    """A piece of text as drawn: its left edge, baseline (down from the page top),
+    size, fill colour as hex, and whether its font is bold."""
+
+    text: str
+    x: float
+    y: float
+    size: float
+    colour: str
+    bold: bool
+
+
+def _hex(parts: list[float]) -> str:
+    return "#" + "".join(f"{round(float(v) * 255):02x}" for v in parts)
+
+
+def _fill_colours(page: object, reader: PdfReader) -> dict[tuple[float, float], str]:
+    """Fill colour of the text block drawn from each `q ... cm` origin."""
+    stream = ContentStream(page.get_contents(), reader)  # type: ignore[attr-defined]
+    colours: dict[tuple[float, float], str] = {}
+    stack: list[tuple[str, tuple[float, float]]] = []
+    colour, origin = "#000000", (0.0, 0.0)
+    for operands, op in stream.operations:
+        if op == b"q":
+            stack.append((colour, origin))
+        elif op == b"Q" and stack:
+            colour, origin = stack.pop()
+        elif op == b"cm":
+            origin = (round(float(operands[4]), 1), round(float(operands[5]), 1))
+        elif op in (b"scn", b"sc", b"rg") and len(operands) == 3:
+            colour = _hex(operands)
+        elif op == b"BT":
+            colours[origin] = colour
+    return colours
+
+
+def runs_on(reader: PdfReader, page_number: int) -> list[Run]:
+    """Every piece of text on a page with where, how big and what colour it is."""
+    page = reader.pages[page_number]
+    colours = _fill_colours(page, reader)
+    runs: list[Run] = []
+
+    def visit(text: str, cm: list[float], tm: list[float], font: object, size: float):
+        if not text.strip():
+            return
+        origin = (round(cm[4], 1), round(cm[5], 1))
+        base = str(font.get("/BaseFont", "")) if font is not None else ""  # type: ignore[attr-defined]
+        runs.append(
+            Run(
+                text=text,
+                x=round(cm[4] + tm[4], 1),
+                y=round(float(page.mediabox.height) - (cm[5] + tm[5]), 1),
+                size=round(float(size), 1),
+                colour=colours.get(origin, "#000000"),
+                bold="bold" in base.lower(),
+            )
+        )
+
+    page.extract_text(visitor_text=visit)
+    return runs
+
+
+def rules_on(reader: PdfReader, page_number: int) -> int:
+    """How many thin lines in the book's rule colour are filled on a page."""
+    stream = ContentStream(reader.pages[page_number].get_contents(), reader)
+    colour, stack, count = "#000000", [], 0
+    for operands, op in stream.operations:
+        if op == b"q":
+            stack.append(colour)
+        elif op == b"Q" and stack:
+            colour = stack.pop()
+        elif op in (b"scn", b"sc", b"rg") and len(operands) == 3:
+            colour = _hex(operands)
+        elif op in (b"f", b"F", b"f*", b"S", b"B") and colour == RULE:
+            count += 1
+    return count
+
+
+RULE = "#e3e5e8"
+
 
 INK, GREY, RED = "#202124", "#6b7280", "#b3261e"
 BOOK_TITLE = "Zebra Crossing Carols"
