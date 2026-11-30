@@ -73,8 +73,7 @@ flowchart LR
   notes in each chord) and Credits, or for a set list a running-order page and a
   break page before each set. Each part can be turned off. The index is always A to
   Z. `render.py` works out the link strip's cells: letters for a song library, set
-  names for a set list, or none. With a song's `collapse_choruses` switch on, each repeated
-  chorus prints as a one-line "Chorus" marker. The notes in each chord are the one place chord names are real text, so a
+  names for a set list, or none. The notes in each chord are the one place chord names are real text, so a
   search for one such as "Am7" finds that page; in songs they never are.
   The font, Atkinson Hyperlegible, is bundled in `layout/fonts/`; it has no sharp or
   flat signs, so ♯ and ♭ come from Libertinus Serif, which Typst bundles. System
