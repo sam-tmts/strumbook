@@ -1,6 +1,6 @@
 # ADR-0004: Fitting songs on one page
 
-Status: Proposed. Date: 2026-11-30. Issue: #48.
+Status: Accepted. Date: 2026-11-30. Issue: #48.
 
 ## Context
 
