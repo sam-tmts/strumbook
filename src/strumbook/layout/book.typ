@@ -1,7 +1,8 @@
-// StrumBook's FTR layout. A song library: title page, index, songs with chord diagrams,
-// Reference (chord shapes, notes in each chord), credits. A set list: title page,
-// running order, then each set's break page and songs; the index, Reference and
-// credits are optional.
+// StrumBook's FTR layout. docs/layout.md explains each page, its rules and the values
+// below that control it; keep it in step. A song library: title page, index, songs
+// with chord diagrams, Reference (chord shapes, notes in each chord), credits. A set
+// list: title page, running order, then each set's break page and songs; the index,
+// Reference and credits are optional.
 // All content arrives as JSON in sys.inputs.data, from strumbook/render.py.
 // In "measure" mode it lays out each song with and without diagrams,
 // and reports their page spans as <pages> metadata for render.py to read back.
@@ -196,7 +197,7 @@
   )) <pages>]
 }
 
-// ---------- song page ----------
+// ---------- song page ---------- (docs/layout.md, "Song page")
 
 // The title line: the title at 22pt, then the artist or "(continued)" at half its
 // size. The header has room for one line only, so an artist that doesn't fit moves
@@ -274,7 +275,7 @@
   ]
 }
 
-// ---------- index ----------
+// ---------- index ---------- (docs/layout.md, "Index")
 
 #let index-number(target) = text(fill: muted, context counter(page).at(target).first())
 

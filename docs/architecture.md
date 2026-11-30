@@ -62,7 +62,8 @@ flowchart LR
   drops every column. It finds choruses that repeat an earlier one word for word and
   chord for chord (`chorus_repeats`), and holds each song's `collapse_choruses`
   switch, off unless the fit turns it on. It knows nothing about pages.
-- **Page renderer** (`render.py`) is the only code that knows about Typst. It prints
+- **Page renderer** (`render.py`) is the only code that knows about Typst; what each
+  page looks like, and its rules, are in [How a book is laid out](layout.md). It prints
   each chord name as the `slash-chords` setting says, asks the book model for the
   diagrams in the book's tuning, and passes the book to `layout/book.typ` as JSON
   data, never as Typst markup, in three offline passes: outline the chord names to
