@@ -23,7 +23,7 @@ something players use.
 
   | Step | Size | Spacing, baseline to baseline | Chorus collapse |
   |---|---|---|---|
-  | 0 | 13pt | about 17pt (as after #46) | off |
+  | 0 | 13pt | about 17.1pt (as after #46) | off |
   | 1 | 13pt | 15pt | off |
   | 2 | 12pt | about 13.8pt | off |
   | 3 | 12pt | about 13.8pt | on |
@@ -52,6 +52,8 @@ something players use.
   [#51](https://github.com/sam-tmts/strumbook/issues/51)) are added as rows in the table,
   in order of how much they cost readability, not as special cases.
 - **Never go below 11.5pt.** A step smaller than that needs a new decision.
+- **A song that fits nowhere isn't made shorter.** It may take more pages at step 0
+  than it would at step 4, so it can have one more page turn. Readability wins.
 - **Build time grows with the number of steps,** because each step is measured. It's
   still one extra Typst pass.
 - **An option to turn the fit off** would force step 0. It would be one setting, in

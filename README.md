@@ -77,9 +77,9 @@ To avoid page turns, StrumBook fits each song on one page if it can, changing as
 little as it must: first closer lines, then smaller text (never below 11.5pt), then
 repeated choruses printed as just their label. Only then does a song drop its diagram
 column, which it also drops if it has more than 12 diagrams and needs more than one
-page anyway. The chord names in the lyrics always stay. StrumBook warns about ChordPro directives
-it doesn't know and, when the book has diagrams, about chords it has no diagram for. Chords are played as written:
-`{capo}` is ignored.
+page anyway. The chord names in the lyrics always stay. StrumBook warns about ChordPro
+directives it doesn't know and, when the book has diagrams, about chords it has no
+diagram for. Chords are played as written: `{capo}` is ignored.
 
 To see a full book, `make christmas` builds all 28 carols from
 [Christmas Songs](https://github.com/pathawks/Christmas-Songs) into

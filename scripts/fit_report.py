@@ -21,7 +21,7 @@ from pypdf.errors import PdfReadError
 from pypdf.generic import ArrayObject
 
 CONTENTS = ("Index", "Running order")
-STEPS = 5  # the fit's steps, 0 to 4: `fit-steps` in layout/book.typ
+STEPS = 5  # the fit's steps, 0 to 4: `fit-steps` in layout/book.typ (more if a book has them)
 SECTIONS = ("Title", *CONTENTS, "Reference", "Credits")
 
 
@@ -78,7 +78,7 @@ def report(reader: PdfReader) -> str:
     two = sum(1 for _, n in songs if n == 2)
     more = sum(1 for _, n in songs if n >= 3)
     over = [f"  {t}: {_pages(n)}" for t, n in songs if n > 1]
-    steps = _steps(reader, len(songs))
+    steps = _steps(reader)
     lines = [
         f"Pages: {len(reader.pages)}",
         f"Index pages: {len(index)}",
@@ -91,24 +91,29 @@ def report(reader: PdfReader) -> str:
     ]
     if steps is None:
         lines.append("Fit: not recorded")
+    elif len(steps) != len(songs):
+        lines.append(
+            f"Fit: recorded for {len(steps)} songs, but the book has {len(songs)}"
+        )
     else:
         past = [f"  {t}: step {k}" for (t, _), k in zip(songs, steps, strict=True) if k]
+        shown = max(STEPS, max(steps, default=0) + 1)
         lines += [
             "Fit:",
-            *(f"  step {k}: {steps.count(k)}" for k in range(STEPS)),
+            *(f"  step {k}: {steps.count(k)}" for k in range(shown)),
             "Past step 0:" if past else "Past step 0: none",
             *past,
         ]
     return "\n".join(lines)
 
 
-def _steps(reader: PdfReader, songs: int) -> list[int] | None:
+def _steps(reader: PdfReader) -> list[int] | None:
     """Each song's fit step, in book order, or None if the book doesn't record them."""
     try:
         steps = json.loads(reader.attachments["fit.json"][0])
     except (KeyError, IndexError, ValueError):
         return None
-    return steps if len(steps) == songs else None
+    return steps
 
 
 def main(argv: list[str]) -> int:

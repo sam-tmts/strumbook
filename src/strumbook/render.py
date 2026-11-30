@@ -150,7 +150,6 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
         "credit": song.credit_line,
         "key": book_song.letter,  # the strip cell this song lights up
         "blocks": blocks,
-        "collapse": book_song.collapse_choruses,  # at every step, not just the fit's
         "diagrams": [_diagram_data(d) for d in diagrams],
         "diagram_columns": diagram_columns(len(diagrams)),
     }

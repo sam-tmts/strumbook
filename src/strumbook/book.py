@@ -1,7 +1,7 @@
 """The book model: songs in order, and the rules for their chord diagrams.
 
 It knows nothing about pages; the renderer groups each song's chords into diagrams in
-the book's tuning, measures songs and asks `show_diagrams`.
+the book's tuning, measures songs and asks `choose_fit`.
 """
 
 import unicodedata
@@ -36,9 +36,6 @@ class BookSong:
     song: Song
     id: str
     letter: str  # index group: A–Z, or "#" for sort titles that don't start with one
-    # Print each repeated chorus as a marker at every step; the fit (ADR-0004) also
-    # collapses them at its later steps.
-    collapse_choruses: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,26 +95,20 @@ def chord_chart(tuning: str) -> list[tuple[str, list[tuple[int, ...] | None]]]:
     ]
 
 
-def show_diagrams(diagrams: int, pages_with: int, pages_without: int) -> bool:
-    """Whether a song keeps its diagram column, given its page spans with and
-    without it. The chord names in the lyrics always stay."""
-    too_many = diagrams > MAX_DIAGRAMS and pages_with > 1
-    fits_without = pages_with > 1 and pages_without == 1
-    return not (too_many or fits_without)
-
-
 def choose_fit(diagrams: int, pages: dict[tuple[int, bool], int]) -> tuple[int, bool]:
     """The fit step a song is set at, and whether it keeps its diagram column, given
     its page count at each (step, with column) layout (ADR-0004). It takes the first
     step that fits on one page with its column, then without it; a song that fits at
-    no step goes back to step 0. With no column to try, `pages` holds only `False`."""
+    no step goes back to step 0, keeping its column unless it has more than
+    MAX_DIAGRAMS. With no column to try, `pages` holds only `False`. The chord names
+    in the lyrics always stay."""
     steps = sorted({step for step, _ in pages})
     tries = [True, False] if diagrams and (0, True) in pages else [False]
     for keep in tries:
         for step in steps:
             if pages[step, keep] == 1:
                 return step, keep
-    return 0, tries[0] and show_diagrams(diagrams, pages[0, True], pages[0, False])
+    return 0, tries[0] and diagrams <= MAX_DIAGRAMS
 
 
 def diagram_columns(diagrams: int) -> int:

@@ -299,7 +299,7 @@
     }
     #set text(fit.size)
     #set par(..line-gaps(fit.leading))
-    #for b in song.blocks { verse(b, song.collapse or fit.collapse) }
+    #for b in song.blocks { verse(b, fit.collapse) }
     #metadata(none) #end
     #report(song.id, step, show-diagrams, start)
   ]

@@ -59,10 +59,10 @@ flowchart LR
   slash chords and reads `chord-notes.json`, the fixed notes in each chord). It also
   holds the chord chart's roots and types (`chord_chart`), and chooses each song's
   step of the fit and whether it keeps its diagram column from the measured page
-  counts (`choose_fit`); with `chords` off, the renderer drops every column. It finds choruses that repeat an earlier one word for word and
-  chord for chord (`chorus_repeats`), and holds each song's `collapse_choruses`
-  switch, which collapses them at every step; it's off, and the fit collapses them
-  only at its late steps. It knows nothing about pages.
+  counts (`choose_fit`); with `chords` off, the renderer drops every column. It
+  finds choruses that repeat an earlier one word for word and chord for chord
+  (`chorus_repeats`), which the fit's late steps print as just their label. It
+  knows nothing about pages.
 - **Page renderer** (`render.py`) is the only code that knows about Typst; what each
   page looks like, and its rules, are in [How a book is laid out](layout.md). It prints
   each chord name as the `slash-chords` setting says, asks the book model for the
@@ -74,8 +74,9 @@ flowchart LR
   [ADR-0004](adr/0004-fitting-songs-on-one-page.md)), then compile the book:
   title page, index, songs, Reference (a chord chart per listed tuning, then the
   notes in each chord) and Credits, or for a set list a running-order page and a
-  break page before each set. Each part can be turned off. The index is always A to
-  Z. `render.py` works out the link strip's cells: letters for a song library, set
+  break page before each set. Each part can be turned off. Each book also carries a
+  small attachment, `fit.json`, with every song's step, for the fit report. The index
+  is always A to Z. `render.py` works out the link strip's cells: letters for a song library, set
   names for a set list, or none. The notes in each chord are the one place chord names are real text, so a
   search for one such as "Am7" finds that page; in songs they never are.
   The font, Atkinson Hyperlegible, is bundled in `layout/fonts/`; it has no sharp or

@@ -138,7 +138,7 @@ Margins, page number and strip are as on [every page](#every-page).
   - the song has more than 12 diagrams and runs over a page.
 
   A page turn mid-song costs a player more than the diagrams do. These rules are
-  `choose_fit`, `show_diagrams` and `diagram_columns` in `book.py`.
+  `choose_fit` and `diagram_columns` in `book.py`.
   `--chords off` drops every column; set lists leave the columns off unless asked.
 - **The Reference charts** draw the same diagrams at a larger size.
 
@@ -190,7 +190,7 @@ behind it are in [ADR-0004](adr/0004-fitting-songs-on-one-page.md).
 
 | Name | In | Value | What it does |
 |---|---|---|---|
-| `body-leading` | `layout/book.typ` | `0.65em` | Space between lines at step 0, and on every other page: about 17.1pt baseline to baseline at 13pt. With `--mid-word-chords above`, lines are 0.5em further apart at every step. |
+| `body-leading` | `layout/book.typ` | `0.65em` | Space between lines at step 0, and on pages other than songs: about 17.1pt baseline to baseline at 13pt. With `--mid-word-chords above`, lines are 0.5em further apart at every step. |
 | `tight-leading` | `layout/book.typ` | `0.485em` | Space between lines from step 1: 15pt baseline to baseline at 13pt, closing up with smaller text. |
 | `small-size` | `layout/book.typ` | `12pt` | Lyric size at steps 2 and 3. |
 | `smallest-size` | `layout/book.typ` | `11.5pt` | Lyric size at step 4. Lyrics are never smaller. |
