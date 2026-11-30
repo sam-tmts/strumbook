@@ -389,3 +389,109 @@ def test_a_toml_error_links_to_the_reference_page_that_exists(
     link = "https://github.com/sam-tmts/strumbook/blob/main/docs/user/reference.md"
     assert link in err
     assert REFERENCE.is_file()
+
+
+# --- The documented defaults match the code ---------------------------------------
+
+
+def table_rows(section: str) -> dict[str, list[str]]:
+    """The rows of a section's markdown tables: first cell, without backticks, to the
+    other cells as written."""
+    rows = {}
+    for line in section.splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        rows[cells[0].strip("`")] = cells[1:]
+    return rows
+
+
+def section_after(heading: str) -> str:
+    text = read_text(REFERENCE)
+    start = re.search(rf"^{re.escape(heading)}\s*$", text, re.MULTILINE)
+    assert start, f"the reference has no heading {heading}"
+    level = len(heading.split()[0])
+    rest = text[start.end() :]
+    end = re.search(rf"^#{{1,{level}}} ", rest, re.MULTILINE)
+    return rest[: end.start()] if end else rest
+
+
+def bool_defaults() -> list[tuple[str, bool, bool]]:
+    library, set_list = bookfile.TYPES["song-library"], bookfile.TYPES["set-list"]
+    return [
+        (key, value, set_list[key])
+        for key, value in library.items()
+        if isinstance(value, bool)
+    ]
+
+
+def test_the_build_table_defaults_match_the_code() -> None:
+    rows = table_rows(section_after("### `[build]`"))
+    wrong = []
+    for key, library, set_list in bool_defaults():
+        assert key in rows, f"[build] table has no row for {key}"
+        _, in_library, in_set_list = rows[key][:3]
+        if key != "set-breaks" and in_library != f"`{str(library).lower()}`":
+            wrong.append(f"{key} song library: {in_library}")
+        if key != "set-breaks" and in_set_list != f"`{str(set_list).lower()}`":
+            wrong.append(f"{key} set list: {in_set_list}")
+    assert wrong == []
+
+
+def test_the_options_table_defaults_match_the_code() -> None:
+    rows = table_rows(section_after("## Options"))
+    wrong = []
+    for key, library, set_list in bool_defaults():
+        if key == "set-breaks":
+            continue
+        option = f"--{key}"
+        assert option in rows, f"the Options table has no row for {option}"
+        _, in_library, in_set_list = rows[option][:3]
+        on_off = {True: "`on`", False: "`off`"}
+        if in_library != on_off[library]:
+            wrong.append(f"{option} song library: {in_library}")
+        if in_set_list != on_off[set_list]:
+            wrong.append(f"{option} set list: {in_set_list}")
+    assert wrong == []
+
+
+# --- Every relative link and anchor in the docs resolves --------------------------
+
+LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+
+
+def outside_code(text: str) -> str:
+    text = re.sub(r"^(```|~~~).*?^\1.*?$", "", text, flags=re.MULTILINE | re.DOTALL)
+    return re.sub(r"`[^`\n]*`", "", text)
+
+
+def slug(heading: str) -> str:
+    heading = heading.strip().lower()
+    return re.sub(r"[^\w \-]", "", heading).replace(" ", "-")
+
+
+def anchors_of(path: Path) -> set[str]:
+    text = re.sub(
+        r"^(```|~~~).*?^\1.*?$",
+        "",
+        read_text(path),
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    return {slug(h) for h in re.findall(r"^#{1,6} +(.*?) *#*$", text, re.MULTILINE)}
+
+
+def test_every_relative_link_and_anchor_in_the_docs_resolves() -> None:
+    files = [ROOT / "README.md", *sorted(ROOT.glob("docs/**/*.md"))]
+    broken = []
+    for path in files:
+        for target in LINK.findall(outside_code(read_text(path))):
+            if re.match(r"(https?://|mailto:)", target):
+                continue
+            name, _, anchor = target.partition("#")
+            where = (path.parent / name).resolve() if name else path
+            shown = f"{path.relative_to(ROOT)}: {target}"
+            if not where.exists():
+                broken.append(f"{shown} (no such file)")
+            elif anchor and (not where.is_file() or anchor not in anchors_of(where)):
+                broken.append(f"{shown} (no such heading)")
+    assert broken == []
