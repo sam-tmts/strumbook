@@ -62,7 +62,8 @@ flowchart LR
   drops every column. It finds choruses that repeat an earlier one word for word and
   chord for chord (`chorus_repeats`), and holds each song's `collapse_choruses`
   switch, off unless the fit turns it on. It knows nothing about pages.
-- **Page renderer** (`render.py`) is the only code that knows about Typst. It prints
+- **Page renderer** (`render.py`) is the only code that knows about Typst; what each
+  page looks like, and its rules, are in [How a book is laid out](layout.md). It prints
   each chord name as the `slash-chords` setting says, asks the book model for the
   diagrams in the book's tuning, and passes the book to `layout/book.typ` as JSON
   data, never as Typst markup, in three offline passes: outline the chord names to
@@ -72,8 +73,7 @@ flowchart LR
   notes in each chord) and Credits, or for a set list a running-order page and a
   break page before each set. Each part can be turned off. The index is always A to
   Z. `render.py` works out the link strip's cells: letters for a song library, set
-  names for a set list, or none. With a song's `collapse_choruses` switch on, each repeated
-  chorus prints as a one-line "Chorus" marker. The notes in each chord are the one place chord names are real text, so a
+  names for a set list, or none. The notes in each chord are the one place chord names are real text, so a
   search for one such as "Am7" finds that page; in songs they never are.
   The font, Atkinson Hyperlegible, is bundled in `layout/fonts/`; it has no sharp or
   flat signs, so ♯ and ♭ come from Libertinus Serif, which Typst bundles. System
