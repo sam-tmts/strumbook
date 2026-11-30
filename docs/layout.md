@@ -69,7 +69,7 @@ The first page, with no page number and no link strip. Everything is centred.
 │        └──────────────────────────────┘        │
 │                                                │
 │   Last updated 30 November 2026 · 134 songs    │ ← edition line, 14pt grey
-│     Chord shapes: Standard ukulele (GCEA)      │ ← tuning line, 10pt grey
+│     Chord shapes: standard ukulele (GCEA)      │ ← tuning line, 10pt grey
 │                                                │
 │       Bring mince pies. Carols marked …        │ ← notes, 12pt
 │                                                │
@@ -89,7 +89,8 @@ The first page, with no page number and no link strip. Everything is centred.
   no edition of its own, or the edition as given ("4th edition, January 2020"), then
   the song count.
 - **The tuning line,** 10pt grey, just under it: the song diagrams' tuning, and any
-  other tuning the Reference has a chart for. A book without diagrams has none.
+  other tuning the Reference has a chart for ("Chord shapes: standard ukulele (GCEA),
+  with baritone (DGBE) in Reference"). A book without diagrams has none.
 - **The notes,** 12pt, as typed, line breaks and all.
 - **The links** (`links` in the StrumBook file), each label tappable to its address,
   red, in a row along the foot of the page, wrapping onto a second row if needed.

@@ -51,7 +51,7 @@ def test_songs_with_those_chords_build_without_a_diagram_warning(
         tmp_path, a="{title:Odd Chords}\n[Bm7]La [Asus]la [A#dim/C#]la\n"
     )
     _, err = build(folder, tmp_path, capsys)
-    assert "no diagram" not in err
+    assert "no chord shape for" not in err
 
 
 def test_choruses_get_a_label_and_verses_do_not(
@@ -180,7 +180,8 @@ def test_known_directives_are_ignored_quietly_and_unknown_ones_warn_once(
     _, err = build(folder, tmp_path, capsys)
     warnings = [ln for ln in err.splitlines() if ln.startswith("warning: ")]
     assert len(warnings) == 1
-    assert "skipped unknown directive {frobnicate} in 2 songs" in warnings[0]
+    assert "{frobnicate} in 2 songs, starting with One" in warnings[0]
+    assert "StrumBook doesn't know it, so it left it out" in warnings[0]
 
 
 def test_capo_does_not_transpose_the_chords(tmp_path: Path) -> None:

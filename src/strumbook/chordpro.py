@@ -82,7 +82,10 @@ def read_song(path: Path) -> Song:
     try:
         text = path.read_text(encoding="utf-8-sig")  # some Windows editors add a BOM
     except UnicodeDecodeError:
-        raise SongError(f"{path.name} isn't UTF-8 text") from None
+        raise SongError(
+            f"{path.name} isn't saved as UTF-8 text: save it as UTF-8 in your text "
+            "editor"
+        ) from None
     except OSError as e:
         raise SongError(f"can't read {path.name}: {e.strerror}") from None
 

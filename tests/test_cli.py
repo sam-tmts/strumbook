@@ -330,7 +330,7 @@ def test_the_old_build_command_fails_on_the_output_before_finding_the_book(
     before = book.read_text(encoding="utf-8")
     code, err = invoke(["build", str(book)], capsys)
     assert_one_line_error(code, err)
-    assert "no such folder" not in err
+    assert "no StrumBook file or folder called" not in err
     assert book.read_text(encoding="utf-8") == before
     assert list(here.iterdir()) == []
 
@@ -381,7 +381,7 @@ def test_a_missing_book_keeps_its_error(
     argv = ["nowhere", *(["x.pdf"] if with_output else [])]
     code, err = invoke(argv, capsys)
     assert code == 1, err
-    assert "error: no such folder: nowhere" in err
+    assert "error: there's no StrumBook file or folder called nowhere" in err
     assert "Traceback" not in err
     assert list(here.iterdir()) == []
 

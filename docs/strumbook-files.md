@@ -252,7 +252,9 @@ key belongs to the other type (`include` or `exclude` in a set list; sets or `sp
 in a song library; sets and `pick` together). `--type set-list` needs a StrumBook
 file. Keys it doesn't know only get a warning, so a StrumBook file written for a newer
 StrumBook still builds. Unknown directives in a song are warnings, as when building
-from a folder; so are chords StrumBook has no diagram for, when `chords` is on.
+from a folder; so are chords StrumBook has no chord shape for, when `chords` is on.
+An error or warning about the StrumBook file's settings starts with its file name,
+and usually the table: `carols.strumbook.toml: [songs] pick: …`.
 
 If the file isn't valid TOML, the error says which line. For the usual slips, it shows
 how to write the line: a ChordPro line such as `{title: Carols}`, `title: Carols` or

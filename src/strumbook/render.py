@@ -121,13 +121,20 @@ def render(
         )
     except typst.TypstError as e:
         if image and any(s in e.message for s in _IMAGE_ERRORS):
-            raise BuildError(f"can't read {shown}: {e.message}") from None
-        raise BuildError(f"Typst couldn't lay out the book: {e.message}") from None
+            raise BuildError(
+                f"[book] image {shown} can't be read as a picture ({e.message}): use "
+                "a PNG, JPEG or SVG file"
+            ) from None
+        raise BuildError(
+            f"StrumBook couldn't lay out the book (Typst said: {e.message}). That's "
+            "a bug in StrumBook: please report it at "
+            "https://github.com/sam-tmts/strumbook/issues"
+        ) from None
     try:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(pdf)
     except OSError as e:
-        raise BuildError(f"can't write {output}: {e.strerror}") from None
+        raise BuildError(f"can't write the book to {output}: {e.strerror}") from None
 
 
 def _image(path: Path) -> tuple[str, bytes]:
@@ -135,14 +142,16 @@ def _image(path: Path) -> tuple[str, bytes]:
     try:
         picture = path.read_bytes()
     except OSError as e:
-        raise BuildError(f"can't read {path}: {e.strerror}") from None
+        raise BuildError(f"[book] image: can't read {path}: {e.strerror}") from None
     if picture.startswith(b"\x89PNG\r\n\x1a\n"):
         return "png", picture
     if picture.startswith(b"\xff\xd8\xff"):
         return "jpg", picture
     if b"<svg" in picture:
         return "svg", picture
-    raise BuildError(f"{path} isn't a PNG, JPEG or SVG image")
+    raise BuildError(
+        f"[book] image {path} isn't a PNG, JPEG or SVG picture: save it as one of those"
+    )
 
 
 def _diagram_data(diagram) -> dict:

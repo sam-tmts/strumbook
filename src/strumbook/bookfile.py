@@ -88,86 +88,107 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
         text = path.read_text(encoding="utf-8-sig")
         data = tomllib.loads(text)
     except UnicodeDecodeError:
-        raise BuildError(f"{path.name} isn't UTF-8 text") from None
+        raise BuildError(
+            f"{path.name} isn't saved as UTF-8 text: save it as UTF-8 in your text "
+            "editor"
+        ) from None
     except OSError as e:
         raise BuildError(f"can't read {path}: {e.strerror}") from None
     except tomllib.TOMLDecodeError as e:
         raise BuildError(_toml_error(path.name, text, e)) from None
 
-    warnings = _unknown(data, {"book", "sources", "songs", "build"}, "")
-    book = _table(data, "book")
-    warnings += _unknown(book, _BOOK_KEYS, "[book]")
-    title = _text(book, "title", "[book]")
-    if not title:
-        raise BuildError(
-            'the StrumBook file needs a title: add title = "…" under [book]'
-        )
-    kind = kind or _text(book, "type", "[book]") or "song-library"
-    image, links = _image(book, path.parent), _links(book, warnings)
-    if kind not in TYPES:
-        raise BuildError(f"unknown type {kind!r}: use {_either(TYPES)}")
-
-    build = _table(data, "build")
-    warnings += _unknown(build, set(TYPES["song-library"]), "[build]")
-    build = {k: v for k, v in build.items() if k in TYPES["song-library"]}
-    if isinstance(build.get("tuning"), str):  # any case, and its synonyms
-        build["tuning"] = tuning(build["tuning"]) or build["tuning"]
-    if "reference-charts" in build:  # a list of tunings, in order
-        charts = tunings(build["reference-charts"])
-        if charts is None:
+    # Everything wrong with the file itself starts with its name; a song's own
+    # problem, found by make_book, names the song's file instead.
+    try:
+        warnings = _unknown(data, {"book", "sources", "songs", "build"}, "")
+        book = _table(data, "book")
+        warnings += _unknown(book, _BOOK_KEYS, "[book]")
+        title = _text(book, "title", "[book]")
+        if not title:
+            raise BuildError('the book needs a title: add title = "…" under [book]')
+        kind = kind or _text(book, "type", "[book]") or "song-library"
+        image, links = _image(book, path.parent), _links(book, warnings)
+        if kind not in TYPES:
             raise BuildError(
-                f"[build] reference-charts must be a list of {_either(TUNINGS)}, "
-                'such as ["GCEA", "DGBE"]'
+                f'[book] type "{kind}" isn\'t a type of book: use {_either(TYPES)}'
             )
-        build["reference-charts"] = charts
-    for key, value in build.items():
-        if key == "reference-charts":
-            continue
-        expected = CHOICES.get(key)
-        if expected is None and not isinstance(value, bool):
-            raise BuildError(f"[build] {key} must be true or false")
-        if expected is not None and value not in expected:
-            raise BuildError(f"[build] {key} must be {_either(expected)}")
 
-    sources = _table(data, "sources")
-    if not sources:
-        raise BuildError("the StrumBook file has no [sources.<name>] tables")
-    folders, credits, pins = {}, [], {}
-    for name, source in sources.items():
-        if not _NAME.fullmatch(name) or not isinstance(source, dict):
+        build = _table(data, "build")
+        warnings += _unknown(build, set(TYPES["song-library"]), "[build]")
+        build = {k: v for k, v in build.items() if k in TYPES["song-library"]}
+        if isinstance(build.get("tuning"), str):  # any case, and its synonyms
+            build["tuning"] = tuning(build["tuning"]) or build["tuning"]
+        if "reference-charts" in build:  # a list of tunings, in order
+            charts = tunings(build["reference-charts"])
+            if charts is None:
+                raise BuildError(
+                    '[build] reference-charts needs a list of tunings, such as ["GCEA", '
+                    f'"DGBE"], each {_either(TUNINGS)}'
+                )
+            build["reference-charts"] = charts
+        for key, value in build.items():
+            if key == "reference-charts":
+                continue
+            expected = CHOICES.get(key)
+            if expected is None and not isinstance(value, bool):
+                raise BuildError(f"[build] {key} must be true or false")
+            if expected is not None and value not in expected:
+                raise BuildError(f"[build] {key} must be {_either(expected)}")
+
+        sources = _table(data, "sources")
+        if not sources:
             raise BuildError(
-                f"[sources.{name}] needs a name of lower case letters, digits and "
-                "hyphens, and a table of settings"
+                'there are no collections: add a [sources.NAME] table with path = "…" '
+                'or git = "…"'
             )
-        folder, link, more = _source(name, source, path.parent)
-        folders[name] = folder
-        warnings += more
-        credits.append((name, link))
-        # Sources sharing an address share one checkout, so they must agree on its pin.
-        url, pin = source.get("git"), source.get("pin")
-        if url and pins.setdefault(url, pin) != pin:
-            raise BuildError(f"git address {url} has different pins: use one pin")
+        folders, credits, pins = {}, [], {}
+        for name, source in sources.items():
+            if not _NAME.fullmatch(name):
+                raise BuildError(
+                    f"[sources.{name}]: a collection's name can use only lower-case "
+                    "letters, digits and hyphens, such as [sources.carols-1]"
+                )
+            if not isinstance(source, dict):
+                raise BuildError(
+                    f'[sources.{name}] must be a table of settings, such as path = "…"'
+                )
+            folder, link, more = _source(name, source, path.parent)
+            folders[name] = folder
+            warnings += more
+            credits.append((name, link))
+            # Sources sharing an address share one checkout, so they must agree on its pin.
+            url, pin = source.get("git"), source.get("pin")
+            if url and pins.setdefault(url, pin) != pin:
+                raise BuildError(
+                    f"two collections use git address {url} with different pins: give "
+                    "them the same pin"
+                )
 
-    songs = _table(data, "songs")
-    warnings += _unknown(songs, _SONGS_KEYS, "[songs]")
-    if kind == "set-list":
-        chosen, sections = _set_list(songs, folders, warnings)
-    else:
-        chosen, sections = _song_library(songs, folders, warnings), ()
+        songs = _table(data, "songs")
+        warnings += _unknown(songs, _SONGS_KEYS, "[songs]")
+        if kind == "set-list":
+            chosen, sections = _set_list(songs, folders, warnings)
+        else:
+            chosen, sections = _song_library(songs, folders, warnings), ()
+        subtitle = _text(book, "subtitle", "[book]")
+        notes = _text(book, "notes", "[book]")
+        edition = _text(book, "edition", "[book]") or None
+    except BuildError as e:
+        raise BuildError(f"{path.name}: {e}") from None
     return BookFile(
         book=make_book(
             title,
             chosen,
-            subtitle=_text(book, "subtitle", "[book]"),
-            notes=_text(book, "notes", "[book]"),
+            subtitle=subtitle,
+            notes=notes,
             sources=tuple(credits),
             sections=sections,
             image=image,
             links=links,
-            warnings=tuple(warnings),
+            warnings=tuple(f"{path.name}: {w}" for w in warnings),
         ),
         type=kind,
-        edition=_text(book, "edition", "[book]") or None,
+        edition=edition,
         build=build,
     )
 
@@ -179,8 +200,8 @@ def _song_library(
     for key in ("set", "spares"):
         if key in songs:
             raise BuildError(
-                f"[songs] {key} is for set lists, but this book is building as a "
-                'song library: use type = "set-list"'
+                f"[songs] {key} is for set lists, but this book is a song library: "
+                'add type = "set-list" under [book]'
             )
     include = songs.get("include", [])
     if include == "all":
@@ -188,7 +209,10 @@ def _song_library(
     include = _list(include, "include")
     for name in include:
         if name not in folders:
-            raise BuildError(f"[songs] include names unknown source {name!r}")
+            raise BuildError(
+                f'[songs] include names "{name}", but there\'s no [sources.{name}]: '
+                "check the spelling"
+            )
     picked = []
     for ref in _list(songs.get("pick", []), "pick"):
         song, missing = _song(ref, folders, "pick")
@@ -206,9 +230,7 @@ def _song_library(
     included = [p for name in include for p in song_files(folders[name])]
     chosen = list(dict.fromkeys(p for p in picked + included if p not in excluded))
     if not chosen:
-        raise BuildError(
-            "the StrumBook file chooses no songs: add include or pick under [songs]"
-        )
+        raise BuildError("no songs chosen: add include or pick under [songs]")
     return chosen
 
 
@@ -224,7 +246,7 @@ def _set_list(
             )
     sets = songs.get("set", [])
     if not isinstance(sets, list) or not all(isinstance(s, dict) for s in sets):
-        raise BuildError("[songs] set must be [[songs.set]] tables")
+        raise BuildError("[songs] set: write each set as a [[songs.set]] table")
     if sets and "pick" in songs:
         raise BuildError("use [[songs.set]] or [songs] pick in a set list, not both")
     groups = []
@@ -233,13 +255,15 @@ def _set_list(
         warnings += _unknown(table, _SET_KEYS, where)
         name = _text(table, "name", where)
         if not name:
-            raise BuildError(f'{where} needs a name: name = "…"')
-        refs = _list(table.get("songs", []), f"set {name!r} songs")
+            raise BuildError(f'{where} needs a name: add name = "…"')
+        refs = _list(table.get("songs", []), f'set "{name}" songs')
         if not refs:
-            raise BuildError(f'set {name!r} has no songs: songs = ["…"]')
+            raise BuildError(
+                f'set "{name}" has no songs: add songs = ["carols:Silent Night", …]'
+            )
         time = _text(table, "running-time", where)
         notes = _text(table, "notes", where)
-        groups.append((Section(name, len(refs), time, notes), refs, f"set {name!r}"))
+        groups.append((Section(name, len(refs), time, notes), refs, f'set "{name}"'))
     if picked := _list(songs.get("pick", []), "pick"):
         groups.append((Section("", len(picked)), picked, "pick"))
     if spares := _list(songs.get("spares", []), "spares"):
@@ -252,8 +276,8 @@ def _set_list(
                 raise BuildError(missing)
             if song in chosen:
                 raise BuildError(
-                    f"{ref!r} is in the set list twice: a song can be in only one "
-                    "set or in spares"
+                    f'"{ref}" is in the set list twice: a song can be in only one '
+                    "set, or in spares, so take one out"
                 )
             chosen.append(song)
     if not chosen:
@@ -268,27 +292,43 @@ def _source(name: str, source: dict, base: Path) -> tuple[Path, str, list[str]]:
     local, url = _text(source, "path", where), _text(source, "git", where)
     pin, link = _text(source, "pin", where), _text(source, "link", where)
     if bool(local) == bool(url):
-        raise BuildError(f"{where} needs either path or git")
+        raise BuildError(
+            f'{where} needs path = "…" for a folder on your computer, or git = "…" '
+            "for a Git repository, but not both"
+        )
     if pin and not url:
-        raise BuildError(f"{where} has a pin, but pins are for git sources")
+        raise BuildError(
+            f"{where} has a pin, but only a git collection can have one: take the "
+            'pin out, or use git = "…"'
+        )
     if "link" in source and not link.startswith(("https://", "http://")):
-        raise BuildError(f"{where} link {link!r} isn't a web address")
+        raise BuildError(
+            f'{where} link "{link}" isn\'t a web address: use one starting https://'
+        )
     if url:
         root, more = fetch(name, url, pin or None)
         warnings += more
     else:
         root = base / Path(local).expanduser()
         if not root.is_dir():
-            raise BuildError(f"{where} path: no such folder: {root.resolve()}")
+            raise BuildError(
+                f"{where} path: there's no folder {root.resolve()}. A path is "
+                "relative to the StrumBook file."
+            )
     root = root.resolve()
     sub = _text(source, "folder", where)
     folder = (root / sub).resolve() if sub else root / "songs"
     if not sub and not folder.is_dir():
         folder = root
     if not folder.is_relative_to(root):
-        raise BuildError(f"{where} folder {sub!r} is outside the source")
+        raise BuildError(
+            f'{where} folder "{sub}" is outside the collection: name a folder inside it'
+        )
     if not song_files(folder):
-        raise BuildError(f"source {name!r} has no songs: no .cho files in {folder}")
+        raise BuildError(
+            f"no songs in {folder}/ ({where}); StrumBook reads files ending in .cho. "
+            'If they\'re in a folder inside it, set folder = "…"'
+        )
     return folder, link, warnings
 
 
@@ -299,7 +339,10 @@ def _image(book: dict, base: Path) -> Path | None:
         return None
     image = base / Path(name).expanduser()
     if not image.is_file():
-        raise BuildError(f"[book] image: no such file: {image.resolve()}")
+        raise BuildError(
+            f"[book] image: there's no file {image.resolve()}. A path is relative "
+            "to the StrumBook file."
+        )
     return image.resolve()
 
 
@@ -317,12 +360,12 @@ def _links(book: dict, warnings: list[str]) -> tuple[tuple[str, str], ...]:
         label = _text(link, "label", f"[book] links number {n}")
         url = _text(link, "url", f"[book] links number {n}")
         if not label:
-            raise BuildError(f'[book] link {url or n!r} needs a label: label = "…"')
+            raise BuildError(f'[book] link "{url or n}" needs a label: add label = "…"')
         if not url:
-            raise BuildError(f'[book] link {label!r} needs an address: url = "…"')
+            raise BuildError(f'[book] link "{label}" needs an address: add url = "…"')
         if not url.startswith(("https://", "http://")):
             raise BuildError(
-                f"[book] link {label!r}: {url!r} isn't an http:// or https:// address"
+                f'[book] link "{label}": "{url}" isn\'t an http:// or https:// address'
             )
         result.append((label, url))
     return tuple(result)
@@ -331,16 +374,24 @@ def _links(book: dict, warnings: list[str]) -> tuple[tuple[str, str], ...]:
 def _song(ref: object, folders: dict[str, Path], key: str) -> tuple[Path | None, str]:
     """The song file `ref` names, matched exactly, or None and why not."""
     if not isinstance(ref, str) or ":" not in ref:
-        raise BuildError(f'[songs] {key}: {ref!r} isn\'t "source:file name"')
+        raise BuildError(
+            f'[songs] {key}: "{ref}" needs the collection\'s name, a colon and the '
+            'song\'s file name without .cho, such as "carols:Silent Night"'
+        )
     name, stem = ref.split(":", 1)
     if name not in folders:
-        raise BuildError(f"[songs] {key}: {ref!r} names unknown source {name!r}")
+        raise BuildError(
+            f'[songs] {key}: "{ref}" names "{name}", but there\'s no '
+            f"[sources.{name}]: check the spelling"
+        )
     songs = {p.stem: p for p in song_files(folders[name])}
     if stem in songs:
         return songs[stem], ""
     near = [s for s in songs if s.casefold() == stem.casefold()]
-    hint = f" (did you mean {near[0]!r}?)" if near else ""
-    return None, f"[songs] {key}: no song {stem!r} in source {name!r}{hint}"
+    hint = f' (did you mean "{near[0]}"?)' if near else ""
+    # An exclude that finds nothing is a warning: say what it means for the book.
+    left = ", so nothing was left out" if key == "exclude" else ""
+    return None, f"[songs] {key}: there's no {stem}.cho in [sources.{name}]{left}{hint}"
 
 
 def _toml_error(name: str, text: str, error: tomllib.TOMLDecodeError) -> str:
@@ -362,8 +413,8 @@ def _toml_error(name: str, text: str, error: tomllib.TOMLDecodeError) -> str:
     found = lines[number - 1].strip() if number <= len(lines) else ""
     if SIGN_IN.search(found):  # don't print it: it may hold a password or token
         return (
-            f"{name}, line {number}: a git address can't hold sign-in details: leave "
-            "them to git's own sign-in"
+            f"{name}, line {number}: a git address can't hold sign-in details: take "
+            "them out, and git will ask for them"
         )
     if advice := _slip_advice(found):
         return f"{name}, line {number}: {advice}"
@@ -408,7 +459,13 @@ def _toml_form(key: str, value: str) -> str:
 def _table(data: dict, key: str) -> dict:
     value = data.get(key, {})
     if not isinstance(value, dict):
-        raise BuildError(f"{key} must be a table: [{key}]")
+        # Collections are tables of their own, so [sources] alone holds none.
+        form = (
+            "a [sources.NAME] table for each collection"
+            if key == "sources"
+            else f"[{key}] on a line of its own"
+        )
+        raise BuildError(f"{key} must be a table: write {form}")
     return value
 
 
@@ -427,11 +484,14 @@ def _list(value: object, key: str) -> list:
 
 def _unknown(table: dict, known: set[str], where: str) -> list[str]:
     return [
-        f"unknown key {where + ' ' if where else ''}{key} ignored"
+        f"{where + ' ' if where else ''}{key} isn't a setting StrumBook knows, so it "
+        "was ignored: check the spelling"
         for key in table
         if key not in known
     ]
 
 
 def _either(options) -> str:
-    return " or ".join(f'"{o}"' for o in options)
+    """The options in quotes, as a list ending "or": "a", "b" or "c"."""
+    *most, last = (f'"{o}"' for o in options)
+    return f"{', '.join(most)} or {last}" if most else last

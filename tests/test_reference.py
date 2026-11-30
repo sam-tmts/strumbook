@@ -104,7 +104,7 @@ def test_a_song_with_the_new_chord_names_gets_diagrams_and_no_warning(
             songs, tmp_path / f"{tuning}.pdf", "--tuning", tuning, capsys=capsys
         )
         assert code == 0, err
-        assert not [w for w in warning_lines(err) if "no diagram" in w], err
+        assert not [w for w in warning_lines(err) if "no chord shape for" in w], err
         reader = PdfReader(tmp_path / f"{tuning}.pdf")
         # C+ and Caug share a diagram, so six different shapes are drawn
         tune = book_map(reader).pages_of("Tune")
