@@ -38,6 +38,7 @@ class BookSong:
     song: Song
     id: str
     letter: str  # index group: A–Z, or "#" for sort titles that don't start with one
+    collapse_choruses: bool = False  # print each repeated chorus as a marker (#48)
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,18 @@ def group_diagrams(chord_names: list[str], tuning: str = "GCEA") -> list[Diagram
         if frets is not None and name not in by_frets.setdefault(frets, []):
             by_frets[frets].append(name)
     return [Diagram(tuple(names), frets) for frets, names in by_frets.items()]
+
+
+def chorus_repeats(blocks) -> list[bool]:
+    """For each block, whether it's a chorus that repeats an earlier chorus in the
+    same song word for word, chords included."""
+    seen = set()
+    repeats = []
+    for block in blocks:
+        repeats.append(block.chorus and block.lines in seen)
+        if block.chorus:
+            seen.add(block.lines)
+    return repeats
 
 
 def chord_chart(tuning: str) -> list[tuple[str, list[tuple[int, ...] | None]]]:

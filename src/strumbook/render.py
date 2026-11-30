@@ -16,6 +16,7 @@ from strumbook.book import (
     BookSong,
     BuildError,
     chord_chart,
+    chorus_repeats,
     diagram_columns,
     group_diagrams,
     show_diagrams,
@@ -129,7 +130,11 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
     song = book_song.song
     diagrams = group_diagrams([printed(c) for c in song.chords], tuning)
     blocks = []
-    for block in song.blocks:
+    repeats = chorus_repeats(song.blocks)
+    for block, repeat in zip(song.blocks, repeats, strict=True):
+        if repeat and book_song.collapse_choruses:
+            blocks.append({"chorus": True, "repeat": True, "lines": []})
+            continue
         lines = []
         for line in block.lines:
             segments = []
@@ -142,7 +147,7 @@ def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
                 chord = printed(seg.chord)
                 segments.append({"chord": chord, "text": seg.text, "mid": mid})
             lines.append(segments)
-        blocks.append({"chorus": block.chorus, "lines": lines})
+        blocks.append({"chorus": block.chorus, "repeat": False, "lines": lines})
     return {
         "id": book_song.id,
         "title": song.title,

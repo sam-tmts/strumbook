@@ -59,7 +59,9 @@ flowchart LR
   slash chords and reads `chord-notes.json`, the fixed notes in each chord). It also
   holds the chord chart's roots and types (`chord_chart`) and the two rules for
   dropping a song's diagram column (`show_diagrams`); with `chords` off, the renderer
-  drops every column. It knows nothing about pages.
+  drops every column. It finds choruses that repeat an earlier one word for word
+  (`chorus_repeats`); a song's `collapse_choruses` switch, off unless the fit turns it
+  on, prints each as a one-line marker. It knows nothing about pages.
 - **Page renderer** (`render.py`) is the only code that knows about Typst. It prints
   each chord name as the `slash-chords` setting says, asks the book model for the
   diagrams in the book's tuning, and passes the book to `layout/book.typ` as JSON
