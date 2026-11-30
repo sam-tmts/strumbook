@@ -104,8 +104,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--tuning",
         type=lambda value: tuning(value) or value,
         choices=CHOICES["tuning"],
-        help="the tuning for chord shapes: standard GCEA (the default; also written "
-        "ukulele) or baritone DGBE (also written baritone), in any case",
+        help="the tuning for chord shapes: GCEA or ukulele for standard (the "
+        "default), or DGBE or baritone, in any case",
     )
     parser.add_argument(
         "--slash-chords",
@@ -146,7 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if _is_book_file(args.book):
             recipe = read_book_file(args.book, args.type)
-        elif args.type == "set-list":
+        elif args.type == "set-list" and args.book.is_dir():
             raise BuildError(
                 f"{args.book}/ is a folder, and a set list needs a StrumBook file "
                 "that lists its sets: use --type song-library, or write a StrumBook "

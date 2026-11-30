@@ -90,10 +90,12 @@ flowchart LR
   file. It layers the settings (the type's defaults, then the StrumBook file's
   `[build]`, then command-line options) and prints warnings and errors as one line
   each, with no traceback, worded as the [writing guide](writing-guide.md) says:
-  what happened, where and what to do next. Every error and warning from reading a
-  StrumBook file starts with its file name, added in one place in `bookfile.py`;
-  a song's own problem names the song or its file instead. With `chords` off it
-  leaves out the "no chord shape" warnings (`Book.missing_diagrams`). `python -m strumbook` runs the same code.
+  what happened, where and what to do next. Errors and warnings from reading a
+  StrumBook file's own settings start with its file name, added in one place in
+  `read_book_file`; a song's problem names the song or its file instead, and the
+  title page's image is named by its path. With `chords` off it leaves out the
+  "no chord shape" warnings (`Book.missing_diagrams`). `python -m strumbook` runs
+  the same code.
 
 ## Planned
 

@@ -128,7 +128,7 @@ def render(
         raise BuildError(
             f"StrumBook couldn't lay out the book (Typst said: {e.message}). That's "
             "a bug in StrumBook: please report it at "
-            "https://github.com/sam-tmts/strumbook/issues."
+            "https://github.com/sam-tmts/strumbook/issues"
         ) from None
     try:
         output.parent.mkdir(parents=True, exist_ok=True)

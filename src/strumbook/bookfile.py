@@ -146,7 +146,7 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
             if not _NAME.fullmatch(name):
                 raise BuildError(
                     f"[sources.{name}]: a collection's name can use only lower-case "
-                    "letters, digits and hyphens, such as [sources.my-carols]"
+                    "letters, digits and hyphens, such as [sources.carols-1]"
                 )
             if not isinstance(source, dict):
                 raise BuildError(
@@ -256,14 +256,14 @@ def _set_list(
         name = _text(table, "name", where)
         if not name:
             raise BuildError(f'{where} needs a name: add name = "…"')
-        refs = _list(table.get("songs", []), f"set {name!r} songs")
+        refs = _list(table.get("songs", []), f'set "{name}" songs')
         if not refs:
             raise BuildError(
                 f'set "{name}" has no songs: add songs = ["carols:Silent Night", …]'
             )
         time = _text(table, "running-time", where)
         notes = _text(table, "notes", where)
-        groups.append((Section(name, len(refs), time, notes), refs, f"set {name!r}"))
+        groups.append((Section(name, len(refs), time, notes), refs, f'set "{name}"'))
     if picked := _list(songs.get("pick", []), "pick"):
         groups.append((Section("", len(picked)), picked, "pick"))
     if spares := _list(songs.get("spares", []), "spares"):
@@ -327,7 +327,7 @@ def _source(name: str, source: dict, base: Path) -> tuple[Path, str, list[str]]:
     if not song_files(folder):
         raise BuildError(
             f"no songs in {folder}/ ({where}); StrumBook reads files ending in .cho. "
-            'If they\'re in a folder inside it, set folder = "…".'
+            'If they\'re in a folder inside it, set folder = "…"'
         )
     return folder, link, warnings
 
@@ -365,7 +365,7 @@ def _links(book: dict, warnings: list[str]) -> tuple[tuple[str, str], ...]:
             raise BuildError(f'[book] link "{label}" needs an address: add url = "…"')
         if not url.startswith(("https://", "http://")):
             raise BuildError(
-                f"[book] link {label!r}: {url!r} isn't an http:// or https:// address"
+                f'[book] link "{label}": "{url}" isn\'t an http:// or https:// address'
             )
         result.append((label, url))
     return tuple(result)
@@ -413,8 +413,8 @@ def _toml_error(name: str, text: str, error: tomllib.TOMLDecodeError) -> str:
     found = lines[number - 1].strip() if number <= len(lines) else ""
     if SIGN_IN.search(found):  # don't print it: it may hold a password or token
         return (
-            f"{name}, line {number}: a git address can't hold sign-in details: leave "
-            "them to git's own sign-in"
+            f"{name}, line {number}: a git address can't hold sign-in details: take "
+            "them out, and git will ask for them"
         )
     if advice := _slip_advice(found):
         return f"{name}, line {number}: {advice}"
@@ -459,7 +459,13 @@ def _toml_form(key: str, value: str) -> str:
 def _table(data: dict, key: str) -> dict:
     value = data.get(key, {})
     if not isinstance(value, dict):
-        raise BuildError(f"{key} must be a table: write [{key}] on a line of its own")
+        # Collections are tables of their own, so [sources] alone holds none.
+        form = (
+            "a [sources.NAME] table for each collection"
+            if key == "sources"
+            else f"[{key}] on a line of its own"
+        )
+        raise BuildError(f"{key} must be a table: write {form}")
     return value
 
 
