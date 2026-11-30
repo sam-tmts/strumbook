@@ -228,12 +228,13 @@ def test_a_folder_builds_to_its_name_in_the_current_folder(
     slash: str, here: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     folder = songs_folder(tmp_path / "elsewhere")
-    code, err = invoke([str(folder) + slash], capsys)
-    assert code == 0, err
+    code = main([str(folder) + slash])
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
     assert PdfReader(here / "songs.pdf").pages
     assert [p.name for p in here.iterdir()] == ["songs.pdf"]
     assert list(folder.parent.glob("*.pdf")) == []
-    assert "songs.pdf" in capsys.readouterr().out
+    assert "Wrote songs.pdf" in captured.out
 
 
 def test_a_relative_folder_builds_to_its_name(
