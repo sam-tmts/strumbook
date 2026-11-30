@@ -32,6 +32,8 @@ _OPTIONS = {
 }
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _SVG_SIZE = re.compile(rb'width="([\d.]+)pt" height="([\d.]+)pt"')
+# What Typst says of an image it can't use.
+_IMAGE_ERRORS = ("decode image", "parse SVG", "linked image")
 
 
 def render(
@@ -52,14 +54,20 @@ def render(
     songs = [_song_data(s, tuning, printed) for s in book.songs]
     sections = _sections(book, songs, settings["set-breaks"])
     labels = {n for s in songs for d in s["diagrams"] for n in d["names"]}
+    # Only the title page shows the image, so a book without one doesn't read it.
+    shown = book.image if settings["title-page"] else None
+    image, picture = _image(shown) if shown else (None, b"")
     data = {
         "title": book.title,
         "subtitle": book.subtitle,
         "notes": _paragraphs(book.notes),
         "count": f"{len(songs)} song{'s' if len(songs) != 1 else ''}",
-        "edition": edition,
+        # The build date is the default edition, so it says what it is.
+        "edition": f"Last updated {edition}" if edition == built else edition,
         "built": built,
         "sources": [{"name": name, "link": link} for name, link in book.sources],
+        "image": image,
+        "links": [{"label": label, "url": url} for label, url in book.links],
         "type": kind,
         "title_page": settings["title-page"],
         "chord_diagrams": settings["chords"],
@@ -103,17 +111,36 @@ def render(
             )
         pdf = typst.compile(
             str(LAYOUT / "book.typ"),
-            sys_inputs={"data": json.dumps(data)},
+            # The image's bytes, as a list of numbers: Typst reads no files outside
+            # layout/. Only this pass draws the title page.
+            sys_inputs={"data": json.dumps(data), "image": json.dumps(list(picture))},
             pdf_tags=settings["pdf-tags"],
             **_OPTIONS,
         )
     except typst.TypstError as e:
+        if image and any(s in e.message for s in _IMAGE_ERRORS):
+            raise BuildError(f"can't read {shown}: {e.message}") from None
         raise BuildError(f"Typst couldn't lay out the book: {e.message}") from None
     try:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(pdf)
     except OSError as e:
         raise BuildError(f"can't write {output}: {e.strerror}") from None
+
+
+def _image(path: Path) -> tuple[str, bytes]:
+    """The title page's image: its format for Typst, and its bytes."""
+    try:
+        picture = path.read_bytes()
+    except OSError as e:
+        raise BuildError(f"can't read {path}: {e.strerror}") from None
+    if picture.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png", picture
+    if picture.startswith(b"\xff\xd8\xff"):
+        return "jpg", picture
+    if b"<svg" in picture:
+        return "svg", picture
+    raise BuildError(f"{path} isn't a PNG, JPEG or SVG image")
 
 
 def _diagram_data(diagram) -> dict:

@@ -39,7 +39,8 @@ Options, which override a StrumBook file's own settings:
 
 - `--title TEXT`: the book's title (default: the StrumBook file's title, or the
   folder's name).
-- `--edition TEXT`: the edition line on the title page (default: today's date).
+- `--edition TEXT`: the edition line on the title page (default: "Last updated" and
+  today's date).
 - `--type song-library|set-list`: the type of book (default song-library, A to Z). A
   set list needs a StrumBook file, and leaves out the chord diagrams, index, link
   strip, Reference pages and Credits unless you turn them on.

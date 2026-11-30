@@ -300,8 +300,8 @@ def test_song_diagrams_and_the_title_page_follow_tuning_only(
         "Chord shapes: Baritone ukulele (DGBE), with Standard ukulele (GCEA) "
         "in the Reference"
     ) in " ".join(both.pages[0].extract_text().split())
-    assert "Chord shapes: Baritone ukulele (DGBE) Made with" in " ".join(
-        alone.pages[0].extract_text().split()
+    assert " ".join(alone.pages[0].extract_text().split()).endswith(
+        "Chord shapes: Baritone ukulele (DGBE)"  # nothing follows: no "Made with" (#28)
     )
     for title in ["Apple", "Mango"]:  # the song pages are the same
         a = [_flat(alone, n) for n in pa.pages_of(title)]
