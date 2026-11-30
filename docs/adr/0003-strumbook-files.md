@@ -2,6 +2,12 @@
 
 Status: Accepted. Date: 2026-11-27. Issues: #12, #13.
 
+**Changed 2026-11-30 (#74):** the four tables became three. The settings moved from
+`[build]` into `[book]`, with the same names and values, so one table holds everything
+about the book and a setting can't sit in the wrong one. A file with a `[build]` table
+is now an error that says where its settings go. The three layers are unchanged, with
+`[book]` as the second. The decision below is kept as it was made.
+
 ## Context
 
 A book used to be "every song in one folder", with its settings typed as command-line
@@ -52,7 +58,7 @@ it into the user guide):
   with warnings for keys it doesn't know.
 - **Git stays optional.** Only `git` sources need it, and StrumBook never passes options
   from a file to `git` (see the [threat model](../threat-model.md)).
-- **The folder shortcut** (`strumbook build SONGS_DIR`) stays, as a song library of every
+- **The folder shortcut** (`strumbook SONGS_DIR`) stays, as a song library of every
   song in one folder.
 
 ## Alternatives considered

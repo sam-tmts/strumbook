@@ -11,7 +11,7 @@ import re
 from functools import cache
 from importlib.resources import files
 
-# The values --tuning and [build] tuning accept, in any case, and the tuning each
+# The values --tuning and [book] tuning accept, in any case, and the tuning each
 # means. A new tuning needs a line in each of these and a chords-<tuning>.json.
 TUNINGS = {"GCEA": "GCEA", "ukulele": "GCEA", "DGBE": "DGBE", "baritone": "DGBE"}
 # Each tuning's name in a book: "Standard (GCEA)".

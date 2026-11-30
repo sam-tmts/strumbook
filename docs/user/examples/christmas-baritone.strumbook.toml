@@ -5,6 +5,7 @@
 [book]
 title = "Christmas Carols"
 subtitle = "Christmas 2026, for baritone ukulele"
+tuning = "baritone"
 notes = """
 Bring mince pies. Carols marked with a capo are played as written.
 """
@@ -16,6 +17,3 @@ link = "https://github.com/pathawks/Christmas-Songs"
 
 [songs]
 include = "all"
-
-[build]
-tuning = "baritone"

@@ -13,7 +13,8 @@ from strumbook.book import Book, BuildError, Section, make_book, song_files
 from strumbook.chords import TUNINGS, tuning, tunings
 from strumbook.sources import SIGN_IN, fetch
 
-# Each type's defaults for the [build] settings; the first layer of three.
+# Each type's default settings, which a StrumBook file gives under [book]; the first
+# layer of three.
 # set-breaks None means: on when a set list has more than one set, or spares.
 # slash-chords None means: simplify for GCEA, as written for DGBE.
 # reference-charts None means: one chart, in the book's tuning.
@@ -70,7 +71,7 @@ _AT = re.compile(r"\s*\(at (?:line (\d+), column (\d+)|end of document)\)$")
 _CHORDPRO = re.compile(r"\{\s*([\w-]+)\s*:\s*(.*?)\s*\}")  # {title: Carols}
 _COLON = re.compile(r"([\w-]+)\s*:\s*(.*)")  # title: Carols
 _UNQUOTED = re.compile(r"([\w-]+)\s*=\s*([^\s\"'\[{].*)")  # title = Carols
-# [build] settings that are true or false, written on or off on the command line.
+# Settings that are true or false, written on or off on the command line.
 _ON_OFF = {k for k, v in TYPES["song-library"].items() if isinstance(v, bool)}
 
 
@@ -79,7 +80,7 @@ class BookFile:
     book: Book
     type: str
     edition: str | None
-    build: dict[str, object]  # the [build] settings, checked
+    settings: dict[str, object]  # the settings under [book], checked
 
 
 def read_book_file(path: Path, kind: str | None = None) -> BookFile:
@@ -100,9 +101,13 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
     # Everything wrong with the file itself starts with its name; a song's own
     # problem, found by make_book, names the song's file instead.
     try:
-        warnings = _unknown(data, {"book", "sources", "songs", "build"}, "")
+        if "build" in data:  # its settings moved under [book] (#74)
+            raise BuildError(
+                "[build] is now part of [book]: move its settings under [book]"
+            )
+        warnings = _unknown(data, {"book", "sources", "songs"}, "")
         book = _table(data, "book")
-        warnings += _unknown(book, _BOOK_KEYS, "[book]")
+        warnings += _unknown(book, _BOOK_KEYS | set(TYPES["song-library"]), "[book]")
         title = _text(book, "title", "[book]")
         if not title:
             raise BuildError('the book needs a title: add title = "…" under [book]')
@@ -113,27 +118,25 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
                 f'[book] type "{kind}" isn\'t a type of book: use {_either(TYPES)}'
             )
 
-        build = _table(data, "build")
-        warnings += _unknown(build, set(TYPES["song-library"]), "[build]")
-        build = {k: v for k, v in build.items() if k in TYPES["song-library"]}
-        if isinstance(build.get("tuning"), str):  # any case, and its synonyms
-            build["tuning"] = tuning(build["tuning"]) or build["tuning"]
-        if "reference-charts" in build:  # a list of tunings, in order
-            charts = tunings(build["reference-charts"])
+        settings = {k: v for k, v in book.items() if k in TYPES["song-library"]}
+        if isinstance(settings.get("tuning"), str):  # any case, and its synonyms
+            settings["tuning"] = tuning(settings["tuning"]) or settings["tuning"]
+        if "reference-charts" in settings:  # a list of tunings, in order
+            charts = tunings(settings["reference-charts"])
             if charts is None:
                 raise BuildError(
-                    '[build] reference-charts needs a list of tunings, such as ["GCEA", '
+                    '[book] reference-charts needs a list of tunings, such as ["GCEA", '
                     f'"DGBE"], each {_either(TUNINGS)}'
                 )
-            build["reference-charts"] = charts
-        for key, value in build.items():
+            settings["reference-charts"] = charts
+        for key, value in settings.items():
             if key == "reference-charts":
                 continue
             expected = CHOICES.get(key)
             if expected is None and not isinstance(value, bool):
-                raise BuildError(f"[build] {key} must be true or false")
+                raise BuildError(f"[book] {key} must be true or false")
             if expected is not None and value not in expected:
-                raise BuildError(f"[build] {key} must be {_either(expected)}")
+                raise BuildError(f"[book] {key} must be {_either(expected)}")
 
         sources = _table(data, "sources")
         if not sources:
@@ -189,7 +192,7 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
         ),
         type=kind,
         edition=edition,
-        build=build,
+        settings=settings,
     )
 
 
@@ -425,7 +428,9 @@ def _slip_advice(found: str) -> str | None:
     """How to write `found` in TOML, if it's one of the likeliest slips."""
     if match := _CHORDPRO.fullmatch(found):
         key, value = match.groups()
-        under = " under [book]" if key in _BOOK_KEYS else ""
+        under = (
+            " under [book]" if key in _BOOK_KEYS | TYPES["song-library"].keys() else ""
+        )
         return (
             f"{found!r} is how a ChordPro song writes it; in a StrumBook file, "
             f"write {_toml_form(key, value)}{under}"
@@ -443,7 +448,7 @@ def _slip_advice(found: str) -> str | None:
 
 
 def _toml_form(key: str, value: str) -> str:
-    """`key = value` in TOML: on and off for a [build] setting become true and
+    """`key = value` in TOML: on and off for a setting become true and
     false, a value TOML can already read stays as written, and anything else is text
     in quotes."""
     value = value.strip()

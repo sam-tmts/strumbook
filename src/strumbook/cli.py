@@ -21,7 +21,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="strumbook",
         description=f"Build a book for a tablet: {FORM}. BOOK is a StrumBook file "
         "(.strumbook.toml) or a folder of songs (.cho files). Options here override "
-        "the StrumBook file's [build] settings.",
+        "the StrumBook file's [book] settings.",
         add_help=False,  # so that -h has our own words
     )
     parser.add_argument("-h", "--help", action="help", help="show this help")
@@ -157,14 +157,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         book = recipe.book
         if args.title is not None:
             book = replace(book, title=args.title)
-        # Settings layers: the type's defaults, the StrumBook file's [build], then
+        # Settings layers: the type's defaults, the StrumBook file's [book], then
         # options given here.
         given = {
             key: _ON_OFF.get(value, value) if isinstance(value, str) else value
             for key in TYPES["song-library"]
             if (value := getattr(args, key.replace("-", "_"))) is not None
         }
-        settings = {**TYPES[recipe.type], **recipe.build, **given}
+        settings = {**TYPES[recipe.type], **recipe.settings, **given}
         # A book without diagrams doesn't need to hear which chords have none.
         shown = [
             w
