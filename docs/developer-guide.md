@@ -41,7 +41,7 @@ so never point it at private songs. To build one locally, into `output/` (which 
 ignores):
 
 ```sh
-uv run --locked strumbook build tests/fixtures/carols -o output/carols.pdf
+uv run --locked strumbook tests/fixtures/carols output/carols.pdf
 ```
 
 `make christmas` builds the full book from all 28 carols in

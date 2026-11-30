@@ -17,7 +17,7 @@ build:
 # The whole of pathawks/Christmas-Songs, pinned, as a full book. The StrumBook file clones
 # it into the user cache: StrumBook only reads it and nothing is committed.
 christmas:
-	uv run --locked strumbook build books/christmas.strumbook.toml -o output/christmas-carols.pdf
+	uv run --locked strumbook books/christmas.strumbook.toml output/christmas-carols.pdf
 
 # Pages per song in a built book, to measure layout changes. A developer tool, not part
 # of StrumBook; see docs/developer-guide.md.

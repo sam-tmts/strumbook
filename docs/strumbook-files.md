@@ -5,11 +5,12 @@ songs, and how to build it. It holds no songs itself, so it can live anywhere: i
 own repository, in a folder on your laptop, or inside a collection. Build it with:
 
 ```sh
-strumbook build carols.strumbook.toml -o carols.pdf
+strumbook carols.strumbook.toml
 ```
 
-The book comes out the same every time, with no options to remember. (`strumbook build
-SONGS_DIR -o BOOK.pdf` still works as a shortcut for "every song in one folder".)
+That writes `carols.pdf` in the current folder; name another PDF as a second argument
+if you like. The book comes out the same every time, with no options to remember.
+(`strumbook SONGS_DIR` still works as a shortcut for "every song in one folder".)
 
 ## Types of book
 
