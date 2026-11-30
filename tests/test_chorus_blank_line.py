@@ -298,3 +298,42 @@ def test_blank_lines_between_verses_still_print_each_verse_separately(
 
 def flat_text(reader: PdfReader, page: int) -> str:
     return re.sub(r"\s+", " ", reader.pages[page].extract_text())
+
+
+# A chorus's blank lines don't count towards "16 lines or fewer never splits"
+
+
+def chorus_page_counts(tmp_path: Path, name: str, gaps: list[int]) -> list[int]:
+    """How many of a 15-lyric-line chorus's lines are on each page of the song, when
+    four 8-line verses leave too little room for it on their page."""
+    verses = "\n\n".join(
+        "\n".join(f"Filler {v}{i} words" for i in range(8)) for v in "abcd"
+    )
+    lines = [f"Chorus line {i:02d}" for i in range(15)]
+    for at in gaps:
+        lines.insert(at, "")
+    folder = one_song_folder(
+        tmp_path / name,
+        name,
+        f"{verses}\n\n" + chorus_text(*lines),
+    )
+    reader = build(folder, tmp_path / f"{name}.pdf")
+    return [
+        sum(r.text.startswith("Chorus line") for r in runs_on(reader, n))
+        for n in song_pages(reader, name)
+    ]
+
+
+def test_a_short_chorus_that_does_not_fit_moves_whole_to_the_next_page(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "plain").mkdir()
+    assert chorus_page_counts(tmp_path, "plain", []) == [0, 15]
+
+
+def test_blank_lines_in_a_chorus_do_not_count_towards_the_unbroken_limit(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "gapped").mkdir()
+    # 15 lyric lines and two gaps: still 16 or fewer lines, so it moves whole.
+    assert chorus_page_counts(tmp_path, "gapped", [5, 10]) == [0, 15]
