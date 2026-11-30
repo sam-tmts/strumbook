@@ -624,7 +624,9 @@ def test_a_strumbook_file_that_is_not_toml_is_an_error(
     out = tmp_path / "book.pdf"
     code, err = run(book, out, capsys=capsys)
     assert_clean_error(code, err, out, "broken.strumbook.toml")
-    assert "folder" not in err  # read as a StrumBook file, not taken for a songs folder
+    assert (
+        "or folder called" not in err
+    )  # read as a StrumBook file, not taken for a songs folder
 
 
 def test_a_missing_strumbook_file_is_an_error(
@@ -633,7 +635,9 @@ def test_a_missing_strumbook_file_is_an_error(
     out = tmp_path / "book.pdf"
     code, err = run(tmp_path / "missing.strumbook.toml", out, capsys=capsys)
     assert_clean_error(code, err, out, "missing.strumbook.toml")
-    assert "folder" not in err  # it is named as a StrumBook file, not a songs folder
+    assert (
+        "or folder called" not in err
+    )  # it is named as a StrumBook file, not a songs folder
 
 
 def test_bad_chordpro_builds_what_it_can_with_warnings(

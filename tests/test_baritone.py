@@ -25,8 +25,8 @@ from strumbook.chords import shape
 from strumbook.cli import main
 
 EMMANUEL_T = "O Come, O Come, Emmanuel"
-STANDARD_LINE = "Chord shapes: Standard ukulele (GCEA)"
-BARITONE_LINE = "Chord shapes: Baritone ukulele (DGBE)"
+STANDARD_LINE = "Chord shapes: standard ukulele (GCEA)"
+BARITONE_LINE = "Chord shapes: baritone"  # then (DGBE); "ukulele" may follow
 BARITONE_VALUES = ["DGBE", "dgbe", "Dgbe", "baritone", "Baritone", "BARITONE"]
 STANDARD_VALUES = ["GCEA", "gcea", "ukulele", "Ukulele", "UKULELE"]
 

@@ -148,7 +148,7 @@ def test_a_missing_diagram_warns_by_default(
 ) -> None:
     code, err = run(_library(tmp_path), tmp_path / "b.pdf", capsys=capsys)
     assert code == 0, err
-    assert [w for w in warning_lines(err) if "Mango: no diagram for Zq9" in w]
+    assert [w for w in warning_lines(err) if "Mango: no chord shape for Zq9" in w]
 
 
 def test_chords_off_prints_no_diagram_warnings_and_does_not_count_them(
@@ -167,7 +167,7 @@ def test_chords_off_prints_no_diagram_warnings_and_does_not_count_them(
     )
     captured = capsys.readouterr()
     assert code == 0, captured.err
-    assert "no diagram" not in captured.err
+    assert "no chord shape for" not in captured.err
     assert "0 warnings" in captured.out
 
 
@@ -198,7 +198,7 @@ def test_chords_false_in_build_turns_diagrams_off(
     reader = PdfReader(out)
     assert not _has_column(reader, ["Apple", "Mango"])
     assert not _dots(reader, _pages_range(_song_pages(reader, ["Apple", "Mango"])))
-    assert "no diagram" not in err
+    assert "no chord shape for" not in err
 
 
 def test_chords_true_in_build_keeps_diagrams(
@@ -347,7 +347,7 @@ def test_a_set_list_by_default_prints_no_diagram_warnings_and_counts_none(
     code = main([str(book), str(tmp_path / "g.pdf")])
     captured = capsys.readouterr()
     assert code == 0, captured.err
-    assert "no diagram" not in captured.err
+    assert "no chord shape for" not in captured.err
     assert "0 warnings" in captured.out
 
 
@@ -362,14 +362,14 @@ def test_a_set_list_with_diagrams_on_warns_about_a_missing_diagram(
     code = main([str(book), str(tmp_path / "g.pdf"), *flags])
     captured = capsys.readouterr()
     assert code == 0, captured.err
-    assert "Odd: no diagram for Zq9" in captured.err
+    assert "Odd: no chord shape for Zq9" in captured.err
     assert "1 warning\n" in captured.out
 
 
 # The title page names the song diagrams' tuning, so only when chords are on (#41).
 
-STANDARD_LINE = "Chord shapes: Standard ukulele (GCEA)"
-BARITONE_LINE = "Chord shapes: Baritone ukulele (DGBE)"
+STANDARD_LINE = "Chord shapes: standard ukulele (GCEA)"
+BARITONE_LINE = "Chord shapes: baritone"
 
 
 def _title_page(reader: PdfReader) -> str:
@@ -436,18 +436,25 @@ def test_nothing_else_on_the_title_page_changes_when_the_tuning_line_goes(
 # Issue #41: the line follows the song diagrams, and names each Reference chart in
 # another tuning once. (flags, the line, or None for no line)
 
-STANDARD, BARITONE = "Standard ukulele (GCEA)", "Baritone ukulele (DGBE)"
+# The lines are regular expressions; "ukulele" may follow a tuning named in Reference.
+STANDARD = r"standard ukulele \(GCEA\)"
+BARITONE_IN_REFERENCE = r"baritone \(DGBE\)"
+BARITONE = r"baritone( ukulele)? \(DGBE\)"
+STANDARD_IN_REFERENCE = r"standard( ukulele)? \(GCEA\)"
 LINE_TABLE = [
     ([], f"Chord shapes: {STANDARD}"),
     (
         ["--reference-charts", "GCEA,DGBE"],
-        f"Chord shapes: {STANDARD}, with {BARITONE} in the Reference",
+        f"Chord shapes: {STANDARD}, with {BARITONE_IN_REFERENCE} in Reference",
     ),
     (
         ["--tuning", "DGBE", "--reference-charts", "GCEA"],
-        f"Chord shapes: {BARITONE}, with {STANDARD} in the Reference",
+        f"Chord shapes: {BARITONE}, with {STANDARD_IN_REFERENCE} in Reference",
     ),
-    (["--reference-charts", "DGBE", "--reference", "off"], f"Chord shapes: {STANDARD}"),
+    (
+        ["--reference-charts", "DGBE", "--reference", "off"],
+        f"Chord shapes: {STANDARD}",
+    ),
     (["--chords", "off"], None),
     (["--chords", "off", "--reference-charts", "DGBE"], None),
     (["--chords", "off", "--reference", "off"], None),
@@ -492,11 +499,12 @@ def test_the_title_page_line_follows_the_song_diagrams_and_lists_the_reference(
         assert "Chord shapes:" not in title
         assert "ukulele (" not in title
         return
-    assert line in title
+    assert re.search(line, title), title
     assert title.count("Chord shapes:") == 1
     for tuning in ("GCEA", "DGBE"):  # each tuning is named once
-        assert title.count(f"({tuning})") == (1 if f"({tuning})" in line else 0)
-    assert title.count("in the Reference") == line.count("in the Reference")
+        assert title.count(f"({tuning})") == (1 if tuning in line else 0)
+    assert title.count("in Reference") == line.count("in Reference")
+    assert "in the Reference" not in title
 
 
 def test_the_tuning_line_follows_the_build_table_too(

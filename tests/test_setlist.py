@@ -757,7 +757,7 @@ def test_the_set_list_type_on_a_folder_build_is_an_error(
 ) -> None:
     out = tmp_path / "folder.pdf"
     code, err = run(FIXTURES, out, "--type", "set-list", capsys=capsys)
-    assert_clean_error(code, err, out, "set-list")
+    assert_clean_error(code, err, out, "set list")
 
 
 def test_a_failed_setlist_build_leaves_an_existing_pdf_alone(
