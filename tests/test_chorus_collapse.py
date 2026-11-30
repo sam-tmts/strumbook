@@ -228,7 +228,7 @@ def synthetic_choruses(tmp_path: Path, third: str) -> Path:
     folder.mkdir()
     first = chorus("[G]Sing a [D]song of Zorbo")
     (folder / "s.cho").write_text(
-        f"{{title:Three Choruses}}\n[G]Verse one\n\n{first}\n[G]Verse two\n\n{first}\n"
+        f"{{title:Triple Refrain}}\n[G]Verse one\n\n{first}\n[G]Verse two\n\n{first}\n"
         f"[G]Verse three\n\n{third}",
         encoding="utf-8",
     )
@@ -237,8 +237,8 @@ def synthetic_choruses(tmp_path: Path, third: str) -> Path:
 
 def test_a_chorus_that_differs_by_one_word_stays_in_full(tmp_path: Path) -> None:
     folder = synthetic_choruses(tmp_path, chorus("[G]Sing a [D]song of Wombat"))
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Three Choruses")
-    text = flat(song_pages(reader, "Three Choruses"))
+    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Triple Refrain")
+    text = flat(song_pages(reader, "Triple Refrain"))
     assert text.count("Zorbo") == 1  # the second chorus collapsed
     assert text.count("Wombat") == 1  # the changed third chorus stays in full
     assert text.count("Chorus") == 3
@@ -246,8 +246,8 @@ def test_a_chorus_that_differs_by_one_word_stays_in_full(tmp_path: Path) -> None
 
 def test_a_chorus_that_differs_by_one_chord_stays_in_full(tmp_path: Path) -> None:
     folder = synthetic_choruses(tmp_path, chorus("[G]Sing a [C]song of Zorbo"))
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Three Choruses")
-    text = flat(song_pages(reader, "Three Choruses"))
+    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Triple Refrain")
+    text = flat(song_pages(reader, "Triple Refrain"))
     assert text.count("Zorbo") == 2  # the first and the changed third
     assert text.count("Chorus") == 3
 
