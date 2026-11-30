@@ -13,7 +13,7 @@ technical, so the description has to be easy to read and write by hand.
 ## Decision
 
 A book is described by a **StrumBook file**, documented in
-[`strumbook-files.md`](../strumbook-files.md):
+the [reference](../user/reference.md#strumbook-files) (a page of its own until #27 folded it into the user guide):
 
 - **Format.** TOML, named `<something>.strumbook.toml`, read with the standard
   library's `tomllib`.

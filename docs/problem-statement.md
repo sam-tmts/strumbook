@@ -42,7 +42,7 @@ extras.
    - **a gig set list:** 10 to 20 songs from several collections, in a fixed running
      order, possibly in separate sets, with much less clutter.
 
-   A [StrumBook file](strumbook-files.md) describes each one; its type
+   A [StrumBook file](user/reference.md#strumbook-files) describes each one; its type
    (`song-library` or `set-list`) says how the book is put together.
 4. **First goal: two books from the same songs**, one for standard ukulele and one for
    baritone, differing only in their chord diagrams.
@@ -102,7 +102,7 @@ is too tricky for the group's beginners, and perhaps some songs of its own. A ba
 might keep two collections, covers and originals, and build its book from those plus
 the group's collection.
 
-- **A [StrumBook file](strumbook-files.md) names its collections and its songs.** It
+- **A [StrumBook file](user/reference.md#strumbook-files) names its collections and its songs.** It
   can live anywhere, often in the `books/` folder of whichever repository owns the
   book.
 - **Songs are referred to by collection and file name**, such as

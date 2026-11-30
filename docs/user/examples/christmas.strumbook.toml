@@ -1,6 +1,6 @@
-# The full Christmas book for `make christmas`: all 28 carols from
-# pathawks/Christmas-Songs, pinned so the book never changes under us.
-# See docs/strumbook-files.md for the format.
+# A song library of every carol in pathawks/Christmas-Songs, pinned so the book never
+# changes. Build it with: strumbook christmas.strumbook.toml
+# Every setting is in docs/user/reference.md.
 
 [book]
 title = "Christmas Carols"
