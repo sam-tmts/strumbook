@@ -1,24 +1,21 @@
 """Issue #47: a chorus repeated word for word prints once, then a marker.
 
-The switch is `BookSong.collapse_choruses`. It is off by default and forces collapse
-at every step of the progressive fit (#48), which also collapses repeated choruses by
-itself at its steps 3 and 4 (see test_progressive_fit.py). These tests turn the switch
-on with `dataclasses.replace` and call the renderer directly. Songs are the
-public-domain fixture carols or synthetic.
+Collapse happens only at steps 3 and 4 of the progressive fit (#48), when a song
+doesn't fit on one page at step 2. So each collapse test builds a song padded with
+filler verses until it needs step 3 or 4, and `collapsed_pdf` checks it got there (its
+filler text is 12pt or 11.5pt). The padding is measured: a song lands at step 3 or 4
+within a few lines either way. Songs are the public-domain fixture carols or synthetic.
 """
 
 import re
-from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
+from book_helpers import built, write_book
 from pdf_helpers import FIXTURES, book_map
 from pypdf import PdfReader
 
-from strumbook.bookfile import TYPES
 from strumbook.chordpro import read_song
-from strumbook.cli import main
-from strumbook.render import render
 
 GREY = (0.42, 0.447, 0.502)  # #6b7280
 DING_T = "Ding Dong Merrily On High"
@@ -117,38 +114,42 @@ def test_ding_dong_repeats_its_second_and_third_chorus() -> None:
     assert not any(f for f, b in zip(flags, song.blocks, strict=True) if not b.chorus)
 
 
-# The switch on BookSong
-
-
-def test_the_switch_is_off_by_default() -> None:
-    from strumbook.book import BookSong
-
-    default = {f.name: f.default for f in fields(BookSong)}["collapse_choruses"]
-    assert default is False
-
-
 # The PDF
 
 
-def collapsed_pdf(folder: Path, out: Path, title: str) -> PdfReader:
-    """Render the folder's book with the switch on for the song called `title`."""
-    from strumbook.book import read_book
+def filler(lines: int) -> str:
+    """Verses of 8 lines (the last may be shorter) that take up room on the page."""
+    out = []
+    for i in range(lines):
+        out.append(f"[G]Filler line {i + 1} of the [D]song")
+        if i % 8 == 7:
+            out.append("")
+    return "\n".join(out) + "\n"
 
-    book = read_book(folder)
-    songs = tuple(
-        replace(s, collapse_choruses=True) if s.song.title == title else s
-        for s in book.songs
-    )
-    settings = {**TYPES["song-library"], "reference-charts": ["GCEA"]}
-    render(
-        replace(book, songs=songs),
-        out,
-        settings,
-        kind="song-library",
-        edition="Test",
-        built="1 January 2026",
-    )
-    return PdfReader(out)
+
+def write_song(folder: Path, title: str, body: str, pad: int = 0) -> None:
+    """A song file in `folder`: the body, then `pad` lines of filler."""
+    folder.mkdir(parents=True, exist_ok=True)
+    text = f"{{title:{title}}}\n{body}\n{filler(pad)}"
+    (folder / f"{title}.cho").write_text(text, encoding="utf-8")
+
+
+def collapsed_pdf(
+    folder: Path, out: Path, capsys: pytest.CaptureFixture[str], *titles: str
+) -> PdfReader:
+    """Build the folder's songs as a book. Each of `titles` was padded to need step 3
+    or 4, which the filler's size shows."""
+    source = f"[sources.songs]\npath = '{folder}'\n"
+    book_file = write_book(out.parent, sources=source)
+    reader = built(book_file, out, capsys=capsys)
+    for title in titles:
+        sizes = {
+            round(r[2], 1)
+            for r in text_runs(song_pages(reader, title))
+            if "Filler" in r[0]
+        }
+        assert sizes <= {12.0, 11.5} and sizes, (title, sizes)  # it reached step 3 or 4
+    return reader
 
 
 def song_pages(reader: PdfReader, title: str) -> list:
@@ -177,8 +178,26 @@ def flat(pages: list) -> str:
     return re.sub(r"\s+", " ", " ".join(p.extract_text() for p in pages))
 
 
-def test_ding_dongs_repeated_choruses_become_markers(tmp_path: Path) -> None:
-    reader = collapsed_pdf(FIXTURES, tmp_path / "b.pdf", DING_T)
+# Lines of filler that take each song to step 3 or 4.
+DING_PAD = 30
+MARKER_PAD = 45
+TRIPLE_PAD = 41
+PAIR_PAD = 46
+
+
+def ding_folder(tmp_path: Path) -> Path:
+    """Ding Dong, as in the fixtures, with filler after it."""
+    text = (FIXTURES / f"{DING_T}.cho").read_text(encoding="utf-8")
+    folder = tmp_path / "ding"
+    folder.mkdir()
+    (folder / "Ding.cho").write_text(text + "\n" + filler(DING_PAD), encoding="utf-8")
+    return folder
+
+
+def test_ding_dongs_repeated_choruses_become_markers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reader = collapsed_pdf(ding_folder(tmp_path), tmp_path / "b.pdf", capsys, DING_T)
     text = flat(song_pages(reader, DING_T))
     assert text.count(CHORUS_WORDS) == 1
     assert text.count("Chorus") == 3
@@ -187,92 +206,97 @@ def test_ding_dongs_repeated_choruses_become_markers(tmp_path: Path) -> None:
 
 
 def test_the_full_chorus_comes_before_the_first_marker_and_verses_stay(
-    tmp_path: Path,
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reader = collapsed_pdf(FIXTURES, tmp_path / "b.pdf", DING_T)
+    reader = collapsed_pdf(ding_folder(tmp_path), tmp_path / "b.pdf", capsys, DING_T)
     text = flat(song_pages(reader, DING_T))
     for verse_words in ("Ding dong! merrily", "E'en so here", "Pray you, dutifully"):
         assert verse_words in text
     assert text.index("E'en so") < text.rindex("Chorus")
 
 
-def test_markers_are_searchable_grey_ten_point_text_and_never_red(
-    tmp_path: Path,
+def test_markers_are_searchable_grey_text_and_never_red(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reader = collapsed_pdf(FIXTURES, tmp_path / "b.pdf", DING_T)
+    reader = collapsed_pdf(ding_folder(tmp_path), tmp_path / "b.pdf", capsys, DING_T)
     labels = [r for r in text_runs(song_pages(reader, DING_T)) if r[0] == "Chorus"]
     assert len(labels) == 3  # the first chorus's label and two markers
     for _, fill, size in labels:
         assert fill == pytest.approx(GREY, abs=0.01)
-        assert size == pytest.approx(10, abs=0.1)
+        assert size == pytest.approx(10, abs=1.5)  # 10pt, scaled with the step
 
 
-def test_a_marker_prints_none_of_the_choruss_lines(tmp_path: Path) -> None:
-    folder = tmp_path / "songs"
-    folder.mkdir()
+def test_a_marker_prints_none_of_the_choruss_lines(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     same = chorus("[Am]Sing a [F]song")
-    (folder / "s.cho").write_text(
-        f"{{title:Marker Only}}\n[G]Verse\n\n{same}\n[G]Verse two\n\n{same}",
-        encoding="utf-8",
+    write_song(
+        tmp_path / "songs",
+        "Marker Only",
+        f"[G]Verse\n\n{same}\n[G]Verse two\n\n{same}",
+        MARKER_PAD,
     )
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Marker Only")
+    reader = collapsed_pdf(
+        tmp_path / "songs", tmp_path / "b.pdf", capsys, "Marker Only"
+    )
     text = flat(song_pages(reader, "Marker Only"))
     assert text.count("Sing a") == 1
     assert text.count("Chorus") == 2
 
 
 def synthetic_choruses(tmp_path: Path, third: str) -> Path:
-    folder = tmp_path / "songs"
-    folder.mkdir()
     first = chorus("[G]Sing a [D]song of Zorbo")
-    (folder / "s.cho").write_text(
-        f"{{title:Triple Refrain}}\n[G]Verse one\n\n{first}\n[G]Verse two\n\n{first}\n"
-        f"[G]Verse three\n\n{third}",
-        encoding="utf-8",
+    write_song(
+        tmp_path / "songs",
+        "Triple Refrain",
+        f"[G]Verse one\n\n{first}\n[G]Verse two\n\n{first}\n[G]Verse three\n\n{third}",
+        TRIPLE_PAD,
     )
-    return folder
+    return tmp_path / "songs"
 
 
-def test_a_chorus_that_differs_by_one_word_stays_in_full(tmp_path: Path) -> None:
+def test_a_chorus_that_differs_by_one_word_stays_in_full(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     folder = synthetic_choruses(tmp_path, chorus("[G]Sing a [D]song of Wombat"))
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Triple Refrain")
+    reader = collapsed_pdf(folder, tmp_path / "b.pdf", capsys, "Triple Refrain")
     text = flat(song_pages(reader, "Triple Refrain"))
     assert text.count("Zorbo") == 1  # the second chorus collapsed
     assert text.count("Wombat") == 1  # the changed third chorus stays in full
     assert text.count("Chorus") == 3
 
 
-def test_a_chorus_that_differs_by_one_chord_stays_in_full(tmp_path: Path) -> None:
+def test_a_chorus_that_differs_by_one_chord_stays_in_full(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     folder = synthetic_choruses(tmp_path, chorus("[G]Sing a [C]song of Zorbo"))
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Triple Refrain")
+    reader = collapsed_pdf(folder, tmp_path / "b.pdf", capsys, "Triple Refrain")
     text = flat(song_pages(reader, "Triple Refrain"))
     assert text.count("Zorbo") == 2  # the first and the changed third
     assert text.count("Chorus") == 3
 
 
-def test_other_songs_in_the_book_keep_every_chorus(tmp_path: Path) -> None:
+def test_other_songs_in_the_book_keep_every_chorus(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     folder = tmp_path / "songs"
-    folder.mkdir()
     same = chorus("[G]Sing a [D]song")
-    for name in ("Alpha", "Beta"):
-        (folder / f"{name}.cho").write_text(
-            f"{{title:{name}}}\n{same}\n[G]Verse\n\n{same}", encoding="utf-8"
-        )
-    reader = collapsed_pdf(folder, tmp_path / "b.pdf", "Alpha")
+    body = f"{same}\n[G]Verse\n\n{same}"
+    write_song(folder, "Alpha", body, PAIR_PAD)  # needs step 3 or 4
+    write_song(folder, "Beta", body)  # fits at step 0
+    reader = collapsed_pdf(folder, tmp_path / "b.pdf", capsys, "Alpha")
     assert flat(song_pages(reader, "Alpha")).count("Sing a") == 1
     assert flat(song_pages(reader, "Beta")).count("Sing a") == 2
 
 
-# With the switch off, a song that fits at step 0 prints every chorus
+# A song that fits before step 3 prints every chorus
 
 
 def test_a_normal_build_prints_every_ding_dong_chorus_in_full(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "book.pdf"
-    assert main([str(FIXTURES), str(out)]) == 0
-    capsys.readouterr()
-    reader = PdfReader(out)
+    reader = built(write_book(tmp_path), out, capsys=capsys)
     text = flat(song_pages(reader, DING_T))
     assert text.count(CHORUS_WORDS) == 3
     assert text.count("Chorus") == 3

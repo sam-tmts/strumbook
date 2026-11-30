@@ -20,16 +20,17 @@ the code records. Only `choose_fit` and the fit report are tested directly.
 """
 
 import itertools
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from book_helpers import built, write_book, write_songs
+from book_helpers import AWAY, DING, built, write_book, write_songs
 from pdf_helpers import book_map, diagram_widths, runs_on
-from pypdf import PdfReader
-from test_layout_docs import _rows
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ContentStream
 
 from strumbook import book
 from strumbook.book import MAX_DIAGRAMS, diagram_columns, group_diagrams
@@ -37,7 +38,6 @@ from strumbook.book import MAX_DIAGRAMS, diagram_columns, group_diagrams
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "scripts" / "fit_report.py"
 DOCS = ROOT / "docs"
-PRE_48_BOOK = Path(__file__).parent / "fixtures" / "pre-48-book.pdf"
 
 STRIP_TOP = 805  # the link strip's text is below this, from the top of the page
 
@@ -138,6 +138,43 @@ def test_choose_fit_returns_a_step_and_a_yes_or_no() -> None:
     step, show = choose_fit(2, measured([1] * 5))
     assert isinstance(step, int)
     assert show is True
+
+
+# With only step 0 measured (the rules before the fit, as with the fit turned off):
+
+
+def test_at_step_0_a_song_over_a_page_with_its_column_that_fits_without_it_drops_it() -> (
+    None
+):
+    assert choose_fit(3, {(0, True): 2, (0, False): 1}) == (0, False)
+
+
+def test_at_step_0_a_song_over_a_page_either_way_keeps_its_column() -> None:
+    assert choose_fit(3, {(0, True): 2, (0, False): 2}) == (0, True)
+    assert choose_fit(MAX_DIAGRAMS, {(0, True): 3, (0, False): 2}) == (0, True)
+
+
+def test_at_step_0_a_song_with_many_diagrams_over_a_page_drops_its_column() -> None:
+    pages = {(0, True): 2, (0, False): 2}
+    assert choose_fit(MAX_DIAGRAMS + 1, pages) == (0, False)
+
+
+def test_at_step_0_a_song_with_many_diagrams_that_fits_with_its_column_keeps_it() -> (
+    None
+):
+    assert choose_fit(MAX_DIAGRAMS + 1, {(0, True): 1, (0, False): 1}) == (0, True)
+
+
+def test_at_step_0_a_song_with_no_column_to_try_stays_without_one() -> None:
+    assert choose_fit(0, {(0, False): 2}) == (0, False)
+    assert choose_fit(5, {(0, False): 1}) == (0, False)
+
+
+def test_show_diagrams_and_the_collapse_switch_are_gone() -> None:
+    from dataclasses import fields
+
+    assert not hasattr(book, "show_diagrams")  # choose_fit is the one rule
+    assert "collapse_choruses" not in {f.name for f in fields(book.BookSong)}
 
 
 def test_the_most_diagrams_is_12_and_one_column_holds_them() -> None:
@@ -515,6 +552,82 @@ def test_a_song_that_fits_nowhere_prints_every_chorus_in_full(
     assert chorus_labels(reader, FOXTROT) == CHORUS_COPIES[FOXTROT]
 
 
+# The whole song scales: the "Chorus" label and the inline chord names too.
+
+LABEL = {ALPHA: 10.0, CHARLIE: 10 * 12 / 13, DELTA: 10 * 12 / 13, ECHO: 10 * 11.5 / 13}
+
+
+@pytest.mark.parametrize("title", list(LABEL))
+def test_the_chorus_label_is_10pt_times_the_size_over_13(
+    title: str,
+    tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    reader, _ = library(tmp_path_factory, capsys)
+    labels = [r for r in song_runs(reader, title) if r.text == "Chorus"]
+    assert labels, title
+    for label in labels:
+        assert label.size == pytest.approx(LABEL[title], abs=0.1), title
+
+
+def chord_height(reader: PdfReader, title: str) -> float:
+    """The height of the tallest chord name in the lyrics. Chord names are drawn
+    shapes, so this reads the filled paths on the song's first page that are left of
+    the diagram column and bigger than a rule."""
+    page = reader.pages[book_map(reader).first_page(title)]
+    height = float(page.mediabox.height)
+    stream = ContentStream(page.get_contents(), reader)
+    ctm, saved, path, tallest = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), [], [], 0.0
+    for operands, op in stream.operations:
+        if op == b"q":
+            saved.append(ctm)
+        elif op == b"Q":
+            ctm = saved.pop()
+        elif op == b"cm":
+            a, b, c, d, e, f = (float(v) for v in operands)
+            m = ctm
+            ctm = (
+                a * m[0] + b * m[2],
+                a * m[1] + b * m[3],
+                c * m[0] + d * m[2],
+                c * m[1] + d * m[3],
+                e * m[0] + f * m[2] + m[4],
+                e * m[1] + f * m[3] + m[5],
+            )
+        elif op in (b"m", b"l", b"c", b"v", b"y"):
+            x, y = float(operands[-2]), float(operands[-1])
+            path.append(
+                (x * ctm[0] + y * ctm[2] + ctm[4], x * ctm[1] + y * ctm[3] + ctm[5])
+            )
+        elif op in (b"f", b"f*", b"B", b"b"):
+            xs, ys = [p[0] for p in path], [height - p[1] for p in path]
+            lyric_area = path and max(xs) < COLUMN_LEFT and 50 < min(ys) < 800
+            if lyric_area and max(xs) - min(xs) > 4 and max(ys) - min(ys) < 20:
+                tallest = max(tallest, max(ys) - min(ys))
+            path = []
+        elif op == b"n":
+            path = []
+    return tallest
+
+
+COLUMN_LEFT = 470  # left of the diagram column, right of the lyrics
+
+
+@pytest.mark.parametrize(
+    ("title", "size"), [(CHARLIE, 12.0), (DELTA, 12.0), (ECHO, 11.5)]
+)
+def test_the_inline_chord_names_scale_with_the_text(
+    title: str,
+    size: float,
+    tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    reader, _ = library(tmp_path_factory, capsys)
+    step_0 = chord_height(reader, ALPHA)
+    assert step_0 > 5  # the chord names were found
+    assert chord_height(reader, title) / step_0 == pytest.approx(size / 13, abs=0.03)
+
+
 # Acceptance: no text is ever smaller than 11.5pt.
 
 
@@ -767,11 +880,33 @@ def test_the_fixture_carols_report_emmanuel_at_step_1_and_the_rest_at_step_0(
     assert "  O Come, O Come, Emmanuel: 2 pages" not in lines
 
 
+def rewritten(src: Path, dst: Path, record: list[int] | None, capsys=None) -> Path:
+    """Copy a built book without its `fit.json` record (as a book built before #48 is),
+    or with `record` in its place."""
+    writer = PdfWriter(clone_from=src)
+    del writer._root_object["/Names"]["/EmbeddedFiles"]
+    writer._root_object.pop("/AF", None)
+    if record is not None:
+        writer.add_attachment("fit.json", json.dumps(record).encode())
+    with open(dst, "wb") as f:
+        writer.write(f)
+    return dst
+
+
+def two_carols(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Path:
+    songs = f'pick = ["{AWAY}", "{DING}"]'
+    out = tmp_path / "two.pdf"
+    built(write_book(tmp_path, songs=songs, build=LIBRARY_BUILD), out, capsys=capsys)
+    assert "fit.json" in PdfReader(out).attachments  # the record the tests below edit
+    return out
+
+
 def test_a_book_made_before_the_fit_still_gets_its_page_lines(
-    tmp_path: Path,
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # tests/fixtures/pre-48-book.pdf is two fixture carols built before #48.
-    lines = fit_report(PRE_48_BOOK)
+    old = rewritten(two_carols(tmp_path, capsys), tmp_path / "old.pdf", None)
+    assert "fit.json" not in PdfReader(old).attachments
+    lines = fit_report(old)
     assert lines[0].startswith("Pages: ")
     assert "Songs: 2" in lines
     assert "  1 page: 2" in lines
@@ -781,8 +916,46 @@ def test_a_book_made_before_the_fit_still_gets_its_page_lines(
     assert not any(line.startswith("  step ") for line in lines)
 
 
-# docs/layout.md: the fit's section and its value table (test_layout_docs checks the
-# table against the code).
+def test_a_record_for_a_different_number_of_songs_is_called_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    odd = rewritten(two_carols(tmp_path, capsys), tmp_path / "odd.pdf", [0, 1, 0])
+    lines = fit_report(odd)
+    assert lines[-1] == "Fit: recorded for 3 songs, but the book has 2"
+    assert "Songs: 2" in lines
+    assert not any(line.startswith("  step ") for line in lines)
+
+
+def test_a_step_the_report_does_not_know_yet_is_counted_not_dropped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = rewritten(two_carols(tmp_path, capsys), tmp_path / "five.pdf", [0, 5])
+    lines = fit_report(out)
+    assert lines[lines.index("Fit:") :] == [
+        "Fit:",
+        "  step 0: 1",
+        "  step 1: 0",
+        "  step 2: 0",
+        "  step 3: 0",
+        "  step 4: 0",
+        "  step 5: 1",
+        "Past step 0:",
+        "  Ding Dong Merrily On High: step 5",
+    ]
+
+
+def test_the_count_lines_run_up_to_the_highest_step_present(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = rewritten(two_carols(tmp_path, capsys), tmp_path / "seven.pdf", [7, 0])
+    lines = fit_report(out)
+    counts = [line for line in lines if line.startswith("  step ")]
+    assert counts == [f"  step {n}: {int(n == 0)}" for n in range(7)] + ["  step 7: 1"]
+    assert lines[-1] == "  Away In A Manger: step 7"
+
+
+# docs/layout.md: the fit's section and its value table (test_layout_docs.py checks
+# every row of the table against the code).
 
 LAYOUT = (DOCS / "layout.md").read_text(encoding="utf-8")
 
@@ -807,7 +980,6 @@ def test_layout_doc_no_longer_says_the_fit_is_not_covered_yet() -> None:
 
 
 def test_layout_doc_tables_the_fits_values() -> None:
-    rows = {row[0].strip("`"): row for row in _rows() if len(row) == 4}
     wanted = {
         "body-size": "13pt",
         "small-size": "12pt",
@@ -817,8 +989,9 @@ def test_layout_doc_tables_the_fits_values() -> None:
         "MAX_DIAGRAMS": "12",
     }
     for name, value in wanted.items():
-        assert name in rows, f"docs/layout.md has no row for `{name}`"
-        assert f"`{value}`" in rows[name][2], (name, rows[name][2])
+        row = re.search(rf"^\| `{name}` \|[^|]*\|([^|]*)\|", LAYOUT, re.MULTILINE)
+        assert row, f"docs/layout.md has no row for `{name}`"
+        assert f"`{value}`" in row[1], (name, row[1])
 
 
 def test_architecture_doc_links_to_the_layout_doc_and_the_adr_for_the_fit() -> None:
