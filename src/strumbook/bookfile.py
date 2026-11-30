@@ -62,7 +62,7 @@ _SONGS_KEYS = {"include", "pick", "exclude", "set", "spares"}
 _SET_KEYS = {"name", "songs", "running-time", "notes"}
 SPARES = "Spares and encores"
 _NAME = re.compile(r"[a-z0-9-]+")
-_DOCS = "https://github.com/sam-tmts/strumbook/blob/main/docs/user/reference.md"
+_DOCS = "https://github.com/sam-tmts/strumbook/blob/main/docs/user/reference.md#strumbook-files"
 # Where tomllib says it stopped: the end of its message on Python 3.12, which has no
 # lineno attribute. No line or column means the end of the file.
 _AT = re.compile(r"\s*\(at (?:line (\d+), column (\d+)|end of document)\)$")

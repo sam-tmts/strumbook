@@ -18,7 +18,8 @@ A song library has:
 - a **title page**, with your title, the date and how many songs;
 - an **index**, A to Z, where every row is a link;
 - the **songs**, each with its chord shapes down the side;
-- a strip of links along the foot of every page, to the index and each letter;
+- a strip of links along the foot of every page, to the index, each letter and
+  Reference;
 - **Reference** at the back: every chord's shape, and the notes in each chord;
 - **Credits**: who wrote each song, and how the book was made.
 
@@ -26,8 +27,9 @@ There are two types of book:
 
 - A **song library** holds everything, A to Z: the group's whole repertoire.
 - A **set list** is for a gig: the songs in the order you'll play them, perhaps in
-  sets, with spares at the back. It leaves out the index, chord shapes and Reference
-  unless you ask for them, so there's less to scroll past on the night.
+  sets, with spares at the back. It leaves out the index, chord shapes, the strip of
+  links, Reference and Credits unless you ask for them, so there's less to scroll
+  past on the night.
 
 ## Songs and collections
 
@@ -77,14 +79,23 @@ include = "all"
 
 | | ChordPro song | StrumBook file |
 |---|---|---|
-| Holds | One song: words, chords, title, credits | No songs: just which ones, and how to lay out the book |
+| Holds | One song: words, chords, title, credits | No songs: only which ones, and how to lay out the book |
 | Ends in | `.cho` | `.strumbook.toml` |
 | Lives | In a collection | Anywhere: beside your songs, in its own folder, wherever suits |
 | Written in | ChordPro | TOML |
 
-A StrumBook file can draw on several collections at once, pick a few songs from one
-and all of another, and set the book up as a set list. The examples use a public
-collection of Christmas carols:
+A StrumBook file can draw on several collections at once. It can take all of one
+and a few songs from another, or set the book up as a set list. A band's book might
+take its own songs and pick a few of the group's:
+
+```toml
+[songs]
+include = ["band"]                       # every song in the band's collection
+pick = ["group:Kettle's On"]             # one song from the group's
+exclude = ["band:Work In Progress"]      # and one left out
+```
+
+The examples use a public collection of Christmas carols:
 
 - [`christmas.strumbook.toml`](examples/christmas.strumbook.toml): every carol, A to Z.
 - [`christmas-baritone.strumbook.toml`](examples/christmas-baritone.strumbook.toml):
@@ -94,16 +105,17 @@ collection of Christmas carols:
 
 ## Install StrumBook
 
-You'll install two things: **Git**, which StrumBook uses to download collections, and
-**uv**, which installs StrumBook and the Python it runs on. Then one command installs
-StrumBook itself.
+You'll install two things: **Git**, which fetches StrumBook from GitHub and later
+downloads collections, and **uv**, which installs StrumBook and the Python it runs on.
+Then one command installs StrumBook itself. You need Git even if your songs are all on
+your computer.
 
 ### On macOS
 
 Open **Terminal** (it's in Applications, then Utilities).
 
-1. Install Git, if you don't have it. This installs Apple's command-line tools, Git
-   among them:
+1. Install Git, as part of Apple's command-line tools. If it says they're already
+   installed, you have Git:
 
    ```sh
    xcode-select --install
@@ -125,7 +137,7 @@ Open **Terminal** (it's in Applications, then Utilities).
 
 Open **PowerShell** from the Start menu.
 
-1. Install Git, if you don't have it:
+1. Install Git. If it says Git is already installed, you're set:
 
    ```powershell
    winget install --id Git.Git -e --source winget
@@ -194,8 +206,8 @@ To move to a later version, run the install command again with its number in pla
 4. **Open `carols.pdf` on your tablet.** Tap a song in the index, then its title to
    come back. Search for "shepherds" and see where it takes you.
 
-Now point it at your own songs. Change the `[sources.carols]` table to a folder on
-your computer:
+Now point it at your own songs. Replace the whole `[sources.carols]` table, `pin`
+and all, with a folder on your computer:
 
 ```toml
 [sources.group]
@@ -222,7 +234,7 @@ error: carols.strumbook.toml: [songs] pick: there's no silent night.cho in [sour
 Warnings are gentler: the book still gets built. StrumBook warns about ChordPro it
 doesn't know, and chords it has no shape for, so you can fix the song if you like.
 
-## Next
+## Where to look next
 
 - The [reference](reference.md): every option, every setting in a StrumBook file, and
   their defaults.

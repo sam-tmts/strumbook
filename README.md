@@ -2,9 +2,10 @@
 
 **Songbooks that work wherever your group plays: from a church hall or a noisy pub.**
 
-StrumBook turns a ukulele group's songs, written in ChordPro, into a book made for a
-tablet. Every song starts on a new page and fits on one if it can. Tap a letter to find
-a song, and search for a lyric to find it. The chord shapes sit beside the words, for
+StrumBook turns a ukulele group's songs into a book made for a tablet. The songs are
+plain text in ChordPro, with the chords in square brackets in the lyrics. Every song
+starts on a new page and fits on one if it can. Tap a letter to find a song, or search
+for a lyric. The chord shapes sit beside the words, for
 standard or baritone ukulele. One StrumBook file describes the whole book, so it comes
 out the same every time.
 

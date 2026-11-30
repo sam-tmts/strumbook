@@ -3,7 +3,8 @@
 The tools, commands and conventions for working on StrumBook. For how the code is
 structured, see [architecture](architecture.md); for how StrumBook's messages, help
 and books should sound, see the [writing guide](writing-guide.md). The
-[user guide](user/README.md) is for book makers.
+[user guide](user/README.md) is for book makers. Its address is printed as a QR code,
+so never move or rename `docs/user/README.md`.
 
 ## How work happens
 
@@ -61,8 +62,8 @@ uv run --locked strumbook tests/fixtures/carols output/carols.pdf
 pinned to a commit: `output/christmas.pdf`, `output/christmas-baritone.pdf` and
 `output/carols-night.pdf`. StrumBook clones the carols into the user cache folder
 (the [reference](user/reference.md#downloaded-collections) says where; deleting it is
-always safe), and each build prints the number of warnings, which should be 0. These
-are the books shared as examples. It needs network access to github.com the first
+always safe), and each build prints the number of warnings, which should be 0. Sam
+shares these PDFs from Google Drive as the example books. It needs network access to github.com the first
 time, so CI doesn't run it. A Claude Code sandbox can't write to the cache folder: run
 it in your own terminal.
 

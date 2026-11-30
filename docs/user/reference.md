@@ -43,12 +43,12 @@ line is `credits = false` under `[build]`.
 | `--reference` | `on`, `off` | `on` | `off` | Reference: chord shapes and the notes in each chord |
 | `--reference-notes` | `on`, `off` | `on` | `on` | The "Notes in each chord" page in Reference |
 | `--reference-charts` | tunings, separated by commas, such as `GCEA,DGBE` | The book's `--tuning` | The same | A chord shapes page in Reference for each tuning, in order |
-| `--credits` | `on`, `off` | `on` | `off` | Credits and "About this book" |
+| `--credits` | `on`, `off` | `on` | `off` | Credits, each linked both ways with its song's credit line, then "About this book" |
 | `--set-breaks` | `on`, `off` | | `on` with more than one set, or spares | A page before each set |
 | `--mid-word-chords` | `inline`, `above` | `inline` | `inline` | Where a chord inside a word goes: see [Chords](#chords) |
 | `--tuning` | `GCEA` or `ukulele`, `DGBE` or `baritone`, in any case | `GCEA` | `GCEA` | The tuning for chord shapes: see [Chords](#chords) |
 | `--slash-chords` | `simplify`, `as-written` | `simplify` for GCEA, `as-written` for DGBE | The same | See [Chords](#chords) |
-| `--pdf-tags` | `on`, `off` | `on` | `on` | Tags let screen readers read the book aloud. They roughly double the file size: about 30 MB for 500 songs |
+| `--pdf-tags` | `on`, `off` | `on` | `on` | Tags let screen readers read the book aloud. They roughly double the file size: about 30 MB for 500 songs. Turn them `off` if the book's too big to email |
 
 ## StrumBook files
 
@@ -177,7 +177,8 @@ Settings come in three layers, each overriding the one before:
 1. **The type's defaults**, from `--type`, otherwise the StrumBook file's `type`,
    otherwise `song-library`.
 2. **The StrumBook file's `[build]`.** These still apply when `--type` changes the
-   type.
+   type. A file with sets builds only as a set list, and one with `include` only as a
+   song library.
 3. **The command line's options.** `--title` and `--edition` override the StrumBook
    file's `title` and `edition` too.
 
@@ -214,6 +215,12 @@ and `{copyright}`. Any other directive gets a warning and is left out.
 
 ## Errors and warnings
 
+Anything StrumBook can't use is an error: a value it doesn't accept, a song or folder
+that isn't there, a collection with no songs or one it can't download, an `image`
+that isn't a PNG, JPEG or SVG, or a `folder` outside its collection. An error writes
+no book. A key StrumBook doesn't know, a ChordPro directive it doesn't know, a chord
+with no shape and an `exclude` that finds nothing are warnings.
+
 An error or warning about a StrumBook file's settings starts with its file name, and
 usually the table: `carols.strumbook.toml: [songs] pick: …`.
 
@@ -231,6 +238,7 @@ StrumBook keeps the collections it downloads in your computer's cache folder:
 | Windows | `%LOCALAPPDATA%\strumbook\cache\` |
 | Linux | `$XDG_CACHE_HOME/strumbook/`, usually `~/.cache/strumbook/` |
 
-Deleting it is always safe: the next build downloads them again. Without a network, a
-build uses the copy from last time and warns that it may be out of date. Only `git`
-collections need `git` and a network.
+Deleting it is always safe: the next build downloads them again. The first download
+needs a network. After that, a pinned collection builds offline. An unpinned one
+fetches the latest on every build; without a network, it uses the copy from last time
+and warns that it may be out of date. Only `git` collections need `git`.
