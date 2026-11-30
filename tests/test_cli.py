@@ -246,6 +246,22 @@ def test_a_relative_folder_builds_to_its_name(
     assert PdfReader(here / "songs.pdf").pages
 
 
+@pytest.mark.parametrize("book", [".", "./"])
+def test_the_current_folder_as_the_book_is_named_after_the_folder(
+    book: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    folder = songs_folder(tmp_path, "carols")
+    monkeypatch.chdir(folder)
+    code, err = invoke([book], capsys)
+    assert code == 0, err
+    assert PdfReader(folder / "carols.pdf").pages
+    assert not (folder / ".pdf").exists()
+    assert sorted(p.name for p in folder.glob("*.pdf")) == ["carols.pdf"]
+
+
 def test_a_folder_named_build_is_an_ordinary_book(
     here: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
