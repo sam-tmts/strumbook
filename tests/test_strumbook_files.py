@@ -415,7 +415,7 @@ def test_an_unknown_type_on_the_command_line_is_a_usage_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main(["build", str(FIXTURES), "-o", str(tmp_path / "b.pdf"), "--type", "gig"])
+        main([str(FIXTURES), str(tmp_path / "b.pdf"), "--type", "gig"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "usage:" in err
@@ -429,7 +429,7 @@ def test_style_option_is_gone_and_is_a_usage_error(
 ) -> None:
     out = tmp_path / "b.pdf"
     with pytest.raises(SystemExit) as exc:
-        main(["build", str(FIXTURES), "-o", str(out), "--style", value])
+        main([str(FIXTURES), str(out), "--style", value])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "unrecognized arguments" in err
@@ -437,7 +437,7 @@ def test_style_option_is_gone_and_is_a_usage_error(
     assert not out.exists()
 
 
-# `strumbook build SONGS_DIR` and the removal of --source.
+# `strumbook SONGS_DIR` and the removal of --source.
 
 
 def test_a_folder_build_still_works_and_has_no_source_line(
@@ -458,7 +458,7 @@ def test_source_option_is_gone_and_is_a_usage_error(
     path = FIXTURES if target == "folder" else write_book(tmp_path)
     out = tmp_path / "b.pdf"
     with pytest.raises(SystemExit) as exc:
-        main(["build", str(path), "-o", str(out), "--source", "https://example.org/x"])
+        main([str(path), str(out), "--source", "https://example.org/x"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "usage:" in err

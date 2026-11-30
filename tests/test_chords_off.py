@@ -132,7 +132,7 @@ def test_a_bad_value_on_the_command_line_is_a_usage_error(
 ) -> None:
     out = tmp_path / "b.pdf"
     with pytest.raises(SystemExit) as exc:
-        main(["build", str(_library(tmp_path)), "-o", str(out), "--chords", "maybe"])
+        main([str(_library(tmp_path)), str(out), "--chords", "maybe"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "invalid choice" in err
@@ -154,14 +154,12 @@ def test_a_missing_diagram_warns_by_default(
 def test_chords_off_prints_no_diagram_warnings_and_does_not_count_them(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = main(["build", str(_library(tmp_path)), "-o", str(tmp_path / "b.pdf")])
+    code = main([str(_library(tmp_path)), str(tmp_path / "b.pdf")])
     assert code == 0
     assert "1 warning\n" in capsys.readouterr().out
     code = main(
         [
-            "build",
             str(_library(tmp_path)),
-            "-o",
             str(tmp_path / "c.pdf"),
             "--chords",
             "off",
@@ -179,7 +177,7 @@ def test_other_warnings_are_still_printed_with_chords_off(
     songs = write_songs(
         tmp_path / "songs", {"a": "{title:Tune}\n{frobnicate: x}\n[Zq9]la\n"}
     )
-    code = main(["build", str(songs), "-o", str(tmp_path / "b.pdf"), "--chords", "off"])
+    code = main([str(songs), str(tmp_path / "b.pdf"), "--chords", "off"])
     captured = capsys.readouterr()
     assert code == 0, captured.err
     warnings = warning_lines(captured.err)
@@ -346,7 +344,7 @@ def test_a_set_list_by_default_prints_no_diagram_warnings_and_counts_none(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     book = _setlist_with_unknown_chord(tmp_path)
-    code = main(["build", str(book), "-o", str(tmp_path / "g.pdf")])
+    code = main([str(book), str(tmp_path / "g.pdf")])
     captured = capsys.readouterr()
     assert code == 0, captured.err
     assert "no diagram" not in captured.err
@@ -361,7 +359,7 @@ def test_a_set_list_with_diagrams_on_warns_about_a_missing_diagram(
         book, flags = _setlist_with_unknown_chord(tmp_path, "chords = true"), []
     else:
         book, flags = _setlist_with_unknown_chord(tmp_path), ["--chords", "on"]
-    code = main(["build", str(book), "-o", str(tmp_path / "g.pdf"), *flags])
+    code = main([str(book), str(tmp_path / "g.pdf"), *flags])
     captured = capsys.readouterr()
     assert code == 0, captured.err
     assert "Odd: no diagram for Zq9" in captured.err

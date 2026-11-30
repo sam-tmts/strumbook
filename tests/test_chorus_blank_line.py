@@ -40,7 +40,7 @@ def chorus_text(*lines: str) -> str:
 
 
 def build(folder: Path, out: Path) -> PdfReader:
-    assert main(["build", str(folder), "-o", str(out)]) == 0
+    assert main([str(folder), str(out)]) == 0
     return PdfReader(out)
 
 

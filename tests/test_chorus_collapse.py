@@ -270,7 +270,7 @@ def test_a_normal_build_prints_every_ding_dong_chorus_in_full(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "book.pdf"
-    assert main(["build", str(FIXTURES), "-o", str(out)]) == 0
+    assert main([str(FIXTURES), str(out)]) == 0
     capsys.readouterr()
     reader = PdfReader(out)
     text = flat(song_pages(reader, DING_T))

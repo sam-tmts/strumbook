@@ -25,7 +25,7 @@ def build(
     folder: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> tuple[PdfReader, str]:
     out = tmp_path / "book.pdf"
-    code = main(["build", str(folder), "-o", str(out)])
+    code = main([str(folder), str(out)])
     err = capsys.readouterr().err
     assert code == 0, err
     return PdfReader(out), err
@@ -158,10 +158,10 @@ def test_the_summary_counts_songs_and_warnings(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     clean = make_songs(tmp_path, a="{title:Clean}\n[G]La\n")
-    assert main(["build", str(clean), "-o", str(tmp_path / "a.pdf")]) == 0
+    assert main([str(clean), str(tmp_path / "a.pdf")]) == 0
     assert "1 song, 0 warnings" in capsys.readouterr().out
     (clean / "b.cho").write_text("{title:Odd}\n{frobnicate: x}\n[G]La\n", "utf-8")
-    assert main(["build", str(clean), "-o", str(tmp_path / "b.pdf")]) == 0
+    assert main([str(clean), str(tmp_path / "b.pdf")]) == 0
     assert "2 songs, 1 warning\n" in capsys.readouterr().out
 
 

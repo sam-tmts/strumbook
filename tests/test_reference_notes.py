@@ -159,9 +159,7 @@ def test_a_bad_value_on_the_command_line_is_a_usage_error(
     with pytest.raises(SystemExit) as exc:
         main(
             [
-                "build",
                 str(_library(tmp_path)),
-                "-o",
                 str(out),
                 "--reference-notes",
                 value,
