@@ -163,9 +163,31 @@ def test_a_repeat_that_differs_in_the_second_half_is_not_a_repeat(
     assert repeats(tmp_path, f"{a}\n{b}") == [False, False]
 
 
-def test_a_chorus_with_the_blank_line_removed_is_not_a_repeat(tmp_path: Path) -> None:
+def test_a_chorus_with_the_blank_line_removed_is_still_a_repeat(
+    tmp_path: Path,
+) -> None:
     a = chorus_text("[G]Sing a song", "", "[D]Sing it again")
     b = chorus_text("[G]Sing a song", "[D]Sing it again")
+    assert repeats(tmp_path, f"{a}\n{b}") == [False, True]
+
+
+def test_a_chorus_with_a_blank_line_added_is_still_a_repeat(tmp_path: Path) -> None:
+    a = chorus_text("[G]Sing a song", "[D]Sing it again")
+    b = chorus_text("[G]Sing a song", "", "[D]Sing it again")
+    assert repeats(tmp_path, f"{a}\n{b}") == [False, True]
+
+
+def test_a_chorus_with_the_blank_line_elsewhere_is_still_a_repeat(
+    tmp_path: Path,
+) -> None:
+    a = chorus_text("[G]One", "[C]Two", "", "[D]Three")
+    b = chorus_text("[G]One", "", "[C]Two", "[D]Three")
+    assert repeats(tmp_path, f"{a}\n{b}") == [False, True]
+
+
+def test_blank_lines_do_not_hide_a_difference_in_the_words(tmp_path: Path) -> None:
+    a = chorus_text("[G]One", "", "[C]Two", "[D]Three")
+    b = chorus_text("[G]One", "[C]Two", "", "[D]Tree")
     assert repeats(tmp_path, f"{a}\n{b}") == [False, False]
 
 
