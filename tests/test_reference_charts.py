@@ -297,12 +297,12 @@ def test_song_diagrams_and_the_title_page_follow_tuning_only(
     pb, pa = book_map(both), book_map(alone)
     # the line names the song diagrams' tuning, and adds the Reference's other chart
     pattern = (
-        r"Chord shapes: baritone( ukulele)? \(DGBE\), "
-        r"with standard( ukulele)? \(GCEA\) in Reference"
+        r"Chord shapes: baritone ukulele \(DGBE\), "
+        r"with standard \(GCEA\) in Reference"
     )
     assert re.search(pattern, " ".join(both.pages[0].extract_text().split()))
     assert re.search(
-        r"Chord shapes: baritone( ukulele)? \(DGBE\)$",  # nothing follows (#28)
+        r"Chord shapes: baritone ukulele \(DGBE\)$",  # nothing follows (#28)
         " ".join(alone.pages[0].extract_text().split()),
     )
     for title in ["Apple", "Mango"]:  # the song pages are the same

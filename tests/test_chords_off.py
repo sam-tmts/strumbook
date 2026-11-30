@@ -369,7 +369,7 @@ def test_a_set_list_with_diagrams_on_warns_about_a_missing_diagram(
 # The title page names the song diagrams' tuning, so only when chords are on (#41).
 
 STANDARD_LINE = "Chord shapes: standard ukulele (GCEA)"
-BARITONE_LINE = "Chord shapes: baritone"
+BARITONE_LINE = "Chord shapes: baritone ukulele (DGBE)"
 
 
 def _title_page(reader: PdfReader) -> str:
@@ -439,8 +439,8 @@ def test_nothing_else_on_the_title_page_changes_when_the_tuning_line_goes(
 # The lines are regular expressions; "ukulele" may follow a tuning named in Reference.
 STANDARD = r"standard ukulele \(GCEA\)"
 BARITONE_IN_REFERENCE = r"baritone \(DGBE\)"
-BARITONE = r"baritone( ukulele)? \(DGBE\)"
-STANDARD_IN_REFERENCE = r"standard( ukulele)? \(GCEA\)"
+BARITONE = r"baritone ukulele \(DGBE\)"
+STANDARD_IN_REFERENCE = r"standard \(GCEA\)"
 LINE_TABLE = [
     ([], f"Chord shapes: {STANDARD}"),
     (

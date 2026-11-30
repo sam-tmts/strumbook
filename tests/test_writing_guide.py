@@ -237,8 +237,8 @@ def test_help_names_the_tunings_standard_and_baritone(
     _, flat = help_text(capsys, monkeypatch)
     has_all(
         flat,
-        "the tuning for chord shapes: standard GCEA (the default; also written "
-        "ukulele) or baritone DGBE (also written baritone), in any case",
+        "the tuning for chord shapes: GCEA or ukulele for standard (the default), "
+        "or DGBE or baritone, in any case",
     )
 
 
@@ -359,6 +359,7 @@ def test_a_collection_without_songs_says_what_is_read_and_how_to_point_at_more(
     empty.mkdir()
     text = book_error(tmp_path, capsys, sources=f"[sources.carols]\npath = '{empty}'\n")
     assert text.startswith(f"{NAME}: ")
+    assert text.endswith('set folder = "…"'), text  # no full stop after a setting
     has_all(
         text,
         "no songs in ",
@@ -660,7 +661,115 @@ def test_a_layout_failure_says_it_is_a_bug_and_where_to_report_it(
         "That's a bug in StrumBook: please report it at "
         "https://github.com/sam-tmts/strumbook/issues",
     )
+    assert text.endswith("/issues")  # no full stop after an address
     assert not out.exists()
+
+
+# 7b. Review follow-ups.
+
+
+def test_a_set_list_of_a_missing_name_is_not_called_a_folder(
+    here: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, err = invoke(["nowhere", "--type", "set-list"], capsys)
+    assert code == 1, err
+    text = message(err)
+    has_all(text, "there's no StrumBook file or folder called nowhere: check the name")
+    assert "is a folder" not in text
+    assert list(here.iterdir()) == []
+
+
+def test_a_collection_that_is_not_a_table_says_what_it_must_be(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    text = book_error(tmp_path, capsys, sources='[sources]\ncarols = "x"\n')
+    assert text.startswith(f"{NAME}: ")
+    has_all(text, '[sources.carols] must be a table of settings, such as path = "…"')
+
+
+def test_a_bad_collection_name_gives_an_example(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    text = book_error(
+        tmp_path, capsys, sources=f"[sources.Carols_1]\npath = '{FIXTURES}'\n"
+    )
+    assert text.startswith(f"{NAME}: ")
+    has_all(
+        text,
+        "[sources.Carols_1]: a collection's name can use only lower-case letters, "
+        "digits and hyphens, such as [sources.carols-1]",
+    )
+
+
+def test_sources_that_is_not_a_table_says_how_to_write_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    book = tmp_path / NAME
+    book.write_text(
+        'sources = "x"\n[book]\ntitle = "T"\n[songs]\ninclude = "all"\n', "utf-8"
+    )
+    code, err = run(book, tmp_path / "b.pdf", capsys=capsys)
+    assert code == 1, err
+    text = message(err)
+    assert text.startswith(f"{NAME}: ")
+    has_all(
+        text,
+        "sources must be a table: write a [sources.NAME] table for each collection",
+    )
+
+
+SET_LIST = 'type = "set-list"'
+
+
+def test_a_sets_songs_that_are_not_a_list_name_the_set_in_double_quotes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sets = '[[songs.set]]\nname = "Set 1"\nsongs = "x"\n'
+    text = book_error(tmp_path, capsys, book=SET_LIST, songs=sets)
+    assert text.startswith(f"{NAME}: ")
+    has_all(text, '[songs] set "Set 1" songs must be a list')
+    assert "'Set 1'" not in text
+
+
+def test_a_missing_song_in_a_set_names_the_set_in_double_quotes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sets = '[[songs.set]]\nname = "Set 1"\nsongs = ["carols:Nope"]\n'
+    text = book_error(tmp_path, capsys, book=SET_LIST, songs=sets)
+    assert text.startswith(f"{NAME}: ")
+    has_all(text, '[songs] set "Set 1": there\'s no Nope.cho')
+    assert "'Set 1'" not in text
+
+
+def test_a_link_with_a_bad_address_is_in_double_quotes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    link = 'links = [{ label = "Lbl", url = "ftp://example.test/x" }]'
+    text = book_error(tmp_path, capsys, book=link)
+    has_all(
+        text,
+        '[book] link "Lbl": "ftp://example.test/x" isn\'t an http:// or https:// '
+        "address",
+    )
+    assert "'" not in text.replace("isn't", "")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "git = https://user:SECRET@example.com/x.git",
+        "git: https://user:SECRET@example.com/x.git",
+    ],
+)
+def test_a_slip_with_sign_in_details_says_what_to_do_and_hides_them(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], line: str
+) -> None:
+    book = tmp_path / NAME
+    book.write_text(f'[book]\ntitle = "T"\n\n[sources.a]\n{line}\n', "utf-8")
+    code, err = run(book, tmp_path / "b.pdf", capsys=capsys)
+    assert code == 1, err
+    has_all(message(err), "take them out, and git will ask for them")
+    assert "SECRET" not in err
 
 
 # 8. Words in the book.
@@ -706,7 +815,7 @@ def test_a_baritone_book_names_its_tuning_in_lower_case(
     code, err = invoke([str(FIXTURES), str(out), "--tuning", "baritone"], capsys)
     assert code == 0, err
     title = flat_page(PdfReader(out), 0)
-    assert re.search(r"Chord shapes: baritone( ukulele)? \(DGBE\)", title), title
+    assert re.search(r"Chord shapes: baritone ukulele \(DGBE\)", title), title
 
 
 def test_the_reference_notes_page_has_the_agreed_sub_heading(
