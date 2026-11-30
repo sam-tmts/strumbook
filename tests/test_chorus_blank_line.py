@@ -327,17 +327,22 @@ def flat_text(reader: PdfReader, page: int) -> str:
 
 def chorus_page_counts(tmp_path: Path, name: str, gaps: list[int]) -> list[int]:
     """How many of a 15-lyric-line chorus's lines are on each page of the song, when
-    four 8-line verses leave too little room for it on their page."""
-    verses = "\n\n".join(
-        "\n".join(f"Filler {v}{i} words" for i in range(8)) for v in "abcd"
-    )
+    four 8-line verses leave too little room for it on their page. Twenty-four more
+    lines follow it, so that the song fits on one page at no step of the fit (#48)
+    and stays at step 0."""
+
+    def verses(letters: str) -> str:
+        return "\n\n".join(
+            "\n".join(f"Filler {v}{i} words" for i in range(8)) for v in letters
+        )
+
     lines = [f"Chorus line {i:02d}" for i in range(15)]
     for at in gaps:
         lines.insert(at, "")
     folder = one_song_folder(
         tmp_path / name,
         name,
-        f"{verses}\n\n" + chorus_text(*lines),
+        f"{verses('abcd')}\n\n" + chorus_text(*lines) + f"\n{verses('efg')}\n",
     )
     reader = build(folder, tmp_path / f"{name}.pdf")
     return [

@@ -1,8 +1,10 @@
 """Issue #47: a chorus repeated word for word prints once, then a marker.
 
-The switch is `BookSong.collapse_choruses` (off by default; nothing sets it yet), so
-these tests turn it on with `dataclasses.replace` and call the renderer directly.
-Songs are the public-domain fixture carols or synthetic.
+The switch is `BookSong.collapse_choruses`. It is off by default and forces collapse
+at every step of the progressive fit (#48), which also collapses repeated choruses by
+itself at its steps 3 and 4 (see test_progressive_fit.py). These tests turn the switch
+on with `dataclasses.replace` and call the renderer directly. Songs are the
+public-domain fixture carols or synthetic.
 """
 
 import re
@@ -261,7 +263,7 @@ def test_other_songs_in_the_book_keep_every_chorus(tmp_path: Path) -> None:
     assert flat(song_pages(reader, "Beta")).count("Sing a") == 2
 
 
-# With the switch off, as every real build is today
+# With the switch off, a song that fits at step 0 prints every chorus
 
 
 def test_a_normal_build_prints_every_ding_dong_chorus_in_full(
