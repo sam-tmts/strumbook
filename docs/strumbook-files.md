@@ -38,9 +38,13 @@ title = "Christmas Carols"
 type = "song-library"            # the default; shown here for clarity
 edition = "2026-12-01"           # shown on the title page
 subtitle = "Christmas 2026"
+image = "holly.png"              # beside this file; shown on the title page
 notes = """
 Bring mince pies. Carols marked with a capo are played as written.
 """
+links = [                        # along the foot of the title page
+  { label = "Join our mailing list", url = "https://example.org/join" },
+]
 
 [sources.carols]
 git = "https://github.com/pathawks/Christmas-Songs"
@@ -120,9 +124,24 @@ that runs over several lines.
 |-----|---------|
 | `title` | The book's title. Required. |
 | `type` | `"song-library"` (the default) or `"set-list"`: see [Set lists](#set-lists). |
-| `edition` | The edition line on the title page, such as a date. Default: the day you build it. |
+| `edition` | The edition line on the title page, printed as given, such as `"4th edition, January 2020"`. Default: "Last updated" and the day you build it. |
 | `subtitle` | A line under the title on the title page. |
+| `image` | A picture for the title page, under the title: a PNG, JPEG or SVG file, relative to the StrumBook file. It's scaled to fit. |
 | `notes` | Plain text for the title page, printed as typed, line breaks and all. Separate paragraphs with a blank line. |
+| `links` | Links along the foot of the title page, each a label to tap and its `http` or `https` address: see below. |
+
+`links` is a list, one `{ label = "…", url = "…" }` for each link, in the order they're
+printed:
+
+```toml
+links = [
+  { label = "Where to get this book", url = "https://example.org/songbook.pdf" },
+  { label = "Join our mailing list", url = "https://example.org/join" },
+]
+```
+
+Only the label is printed; tapping it opens the address. StrumBook never visits the
+addresses itself.
 
 ### `[sources.<name>]`
 
@@ -223,7 +242,8 @@ Settings come in three layers, each overriding the one before:
 ## When something's wrong
 
 StrumBook stops with an error naming the problem, and writes no PDF, if the file isn't
-valid TOML or has no title, a song in `pick`, a set or the spares doesn't exist (file
+valid TOML or has no title, the `image` is missing or isn't a PNG, JPEG or SVG, a
+link has no label or isn't an `http` or `https` address, a song in `pick`, a set or the spares doesn't exist (file
 names must match exactly, capitals included), a song is in a set list twice, a set has
 no name or no songs, a source is unknown, has no songs or can't be downloaded, a
 setting has a value StrumBook doesn't accept, or a `[songs]` key belongs to the other

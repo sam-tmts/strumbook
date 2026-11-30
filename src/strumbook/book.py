@@ -57,6 +57,8 @@ class Book:
     notes: str = ""  # plain text; paragraphs separated by blank lines
     sources: tuple[tuple[str, str], ...] = ()  # for Credits: (name, link or "")
     sections: tuple[Section, ...] = ()  # a set list's sets and spares, in order
+    image: Path | None = None  # for the title page; render.py reads it
+    links: tuple[tuple[str, str], ...] = ()  # for the title page: (label, address)
     # The "no diagram for X" warnings: a subset of `warnings`, which matter only in a
     # book with diagrams.
     missing_diagrams: tuple[str, ...] = ()
@@ -136,6 +138,8 @@ def make_book(
     notes: str = "",
     sources: tuple[tuple[str, str], ...] = (),
     sections: tuple[Section, ...] = (),
+    image: Path | None = None,
+    links: tuple[tuple[str, str], ...] = (),
     warnings: tuple[str, ...] = (),
 ) -> Book:
     """A book of the songs in `paths`, sorted by title, or with sections in the order
@@ -178,6 +182,8 @@ def make_book(
         notes=notes,
         sources=sources,
         sections=sections,
+        image=image,
+        links=links,
     )
 
 

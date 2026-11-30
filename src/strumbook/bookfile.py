@@ -55,7 +55,8 @@ CHOICES = {
     "tuning": tuple(TUNINGS),
 }
 
-_BOOK_KEYS = {"title", "type", "edition", "subtitle", "notes"}
+_BOOK_KEYS = {"title", "type", "edition", "subtitle", "image", "notes", "links"}
+_LINK_KEYS = {"label", "url"}
 _SOURCE_KEYS = {"path", "git", "pin", "folder", "link"}
 _SONGS_KEYS = {"include", "pick", "exclude", "set", "spares"}
 _SET_KEYS = {"name", "songs", "running-time", "notes"}
@@ -160,6 +161,8 @@ def read_book_file(path: Path, kind: str | None = None) -> BookFile:
             notes=_text(book, "notes", "[book]"),
             sources=tuple(credits),
             sections=sections,
+            image=_image(book, path.parent),
+            links=_links(book, warnings),
             warnings=tuple(warnings),
         ),
         type=kind,
@@ -286,6 +289,42 @@ def _source(name: str, source: dict, base: Path) -> tuple[Path, str, list[str]]:
     if not song_files(folder):
         raise BuildError(f"source {name!r} has no songs: no .cho files in {folder}")
     return folder, link, warnings
+
+
+def _image(book: dict, base: Path) -> Path | None:
+    """The title page's image, beside the StrumBook file; render.py reads it."""
+    name = _text(book, "image", "[book]")
+    if not name:
+        return None
+    image = base / Path(name).expanduser()
+    if not image.is_file():
+        raise BuildError(f"[book] image: no such file: {image.resolve()}")
+    return image.resolve()
+
+
+def _links(book: dict, warnings: list[str]) -> tuple[tuple[str, str], ...]:
+    """The title page's links, as (label, address), each checked."""
+    links = book.get("links", [])
+    if not isinstance(links, list) or not all(isinstance(x, dict) for x in links):
+        raise BuildError(
+            '[book] links must be a list of { label = "…", url = "…" }, in square '
+            "brackets"
+        )
+    result = []
+    for n, link in enumerate(links, 1):
+        warnings += _unknown(link, _LINK_KEYS, f"[book] links number {n}")
+        label = _text(link, "label", f"[book] links number {n}")
+        url = _text(link, "url", f"[book] links number {n}")
+        if not label:
+            raise BuildError(f'[book] link {url or n!r} needs a label: label = "…"')
+        if not url:
+            raise BuildError(f'[book] link {label!r} needs an address: url = "…"')
+        if not url.startswith(("https://", "http://")):
+            raise BuildError(
+                f"[book] link {label!r}: {url!r} isn't an http:// or https:// address"
+            )
+        result.append((label, url))
+    return tuple(result)
 
 
 def _song(ref: object, folders: dict[str, Path], key: str) -> tuple[Path | None, str]:
