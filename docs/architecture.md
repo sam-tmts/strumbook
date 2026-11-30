@@ -25,9 +25,10 @@ collections and writes PDF books.
   exactly because it's pre-1.0 ([threat model](threat-model.md)). Typst has no version
   for Windows on ARM yet; [#73](https://github.com/sam-tmts/strumbook/issues/73)
   checks Windows itself.
-- **Works offline.** The only network use is the system's `git` fetching a StrumBook
-  file's `git` collections. Once downloaded, a pinned collection builds offline; an
-  unpinned one falls back to its cached copy, with a warning. Tests block the network
+- **Works offline,** so nothing about a book maker's songs leaves their computer when
+  they build. The only network use is the system's `git` fetching a StrumBook file's
+  `git` collections. Once downloaded, a pinned collection builds offline; an unpinned
+  one falls back to its cached copy, with a warning. Tests block the network
   ([developer guide](developer-guide.md#tests)).
 - **Books look the same everywhere,** so a book doesn't depend on the computer that
   built it. The fonts are bundled in `layout/fonts/`, and system fonts are ignored.
@@ -134,8 +135,8 @@ root stays `layout/`.
   ([#36](https://github.com/sam-tmts/strumbook/issues/36)), chorus recall
   ([#37](https://github.com/sam-tmts/strumbook/issues/37)) and two columns for short
   songs ([#51](https://github.com/sam-tmts/strumbook/issues/51)).
-- **The RHS layout.** A second page layout, left out of the first book in
-  [#4](https://github.com/sam-tmts/strumbook/issues/4), is planned for 0.2.0 but has
-  no issue yet.
+- **The RHS layout:** the link strip down the right-hand side, with the chord shapes
+  under each song's title, in place of today's strip in the footer. A spike
+  ([#79](https://github.com/sam-tmts/strumbook/issues/79)) decides whether to build it.
 
 Add modules when an issue needs them, not before.
