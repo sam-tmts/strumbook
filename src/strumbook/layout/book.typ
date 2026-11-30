@@ -17,7 +17,7 @@
 #let body-size = 13pt
 #let page-w = 210mm
 #let side = 16mm
-#let top-m = 30mm
+#let top-m = 19mm // song pages: the title line sits in the header, above this
 #let bottom-m = 26mm
 #let strip-h = 11mm // scripts/fit_report.py's STRIP_TOP sits between the strip and bottom-m
 
@@ -37,15 +37,18 @@
 #let kicker(t) = text(9pt, weight: "bold", fill: red, tracking: 0.12em, t)
 
 // Chord names are outlined SVGs, so they never enter the text layer. Python
-// supplies each one's size, which saves Typst measuring them. A shared diagram's
-// label ("Am · Am/C · Am/E") shrinks to fit the diagram's width.
-#let diagram-w = 15mm
-#let images(style, max-w) = data.chords.at(style).pairs().map(((name, f)) => (
+// supplies each one's size, which saves Typst measuring them. A diagram shared by
+// several names (Bdim7, Ddim7, Fdim7) stacks them, one per line.
+// Song diagrams are about half the old 15mm cell, so the lyrics get the width (the
+// Reference charts draw `diagram()` at 85%); their labels shrink less, to about 6.3pt.
+#let diagram-w = 8.5mm
+#let song-scale = diagram-w / 15mm
+#let images(style, max-w, size: 1) = data.chords.at(style).pairs().map(((name, f)) => (
   name,
-  image(bytes(f.svg), format: "svg", width: calc.min(f.w * 1pt, max-w)),
+  image(bytes(f.svg), format: "svg", width: calc.min(f.w * size * 1pt, max-w)),
 )).to-dict()
 #let inline-images = images("inline", page-w)
-#let label-images = images("label", diagram-w)
+#let label-images = images("label", diagram-w, size: 0.7)
 // Inline SVGs run from cap height to baseline at 9.5pt, so their height gives the
 // font's cap-height ratio; the lyric's capitals are that ratio of the body size.
 #let lyric-cap = if data.chords.inline.len() > 0 {
@@ -75,7 +78,7 @@
   }
 })
 
-#let block-gap = if float-mid { 2em } else { 1.2em }
+#let block-gap = (if float-mid { 2em } else { 1.2em }) - 3pt
 // A verse or chorus stays on one page, unless it's too long to fit on one.
 #let max-unbroken-lines = 16
 #let verse(b) = {
@@ -113,15 +116,15 @@
 }
 
 #let chord-box(d) = box(width: diagram-w, align(center, stack(
-  spacing: 2mm,
-  label-images.at(d.label),
-  diagram(d.frets),
+  spacing: 1.2mm,
+  stack(spacing: 0.8mm, ..d.names.map(n => label-images.at(n))),
+  scale(song-scale * 100%, reflow: true, diagram(d.frets)),
 )))
 
 #let diagram-column(song, cols) = stack(
   spacing: 3mm,
   align(center, text(7.5pt, fill: muted, tracking: 0.12em, data.tuning.letters)),
-  grid(columns: cols, column-gutter: 2mm, row-gutter: 4.5mm, ..song.diagrams.map(chord-box)),
+  grid(columns: cols, column-gutter: 2mm, row-gutter: 3mm, ..song.diagrams.map(chord-box)),
 )
 
 // ---------- link strip ----------
@@ -189,6 +192,17 @@
 
 // ---------- song page ----------
 
+// The title line: the title at up to 22pt, then the artist or "(continued)" at half
+// its size. It shrinks to stay on one line, as the header has room for only one; when
+// even 14pt won't fit both, the artist moves to the credit line. Needs context.
+#let title-w = page-w - 2 * side - 16mm
+#let title-rest(size, rest) = { h(2.5mm); box(text(size / 2, fill: muted, rest)) }
+#let title-size(title, rest) = {
+  let line = text(22pt, weight: "bold", title) + if rest != none { title-rest(22pt, rest) }
+  calc.min(22pt, 22pt * 0.98 * (title-w / measure(line).width)) // 2% spare, so no wrap
+}
+#let artist-on-title-line(song) = song.artist != "" and title-size(song.title, song.artist) >= 14pt
+
 #let song-page(song, show-diagrams, variant) = {
   let key = song.id + variant
   let start = label("song-" + key)
@@ -198,14 +212,21 @@
   }
   let cols = song.diagram_columns
   let dw = if show-diagrams and cols > 0 { cols * diagram-w + (cols - 1) * 2mm + 7mm } else { 0mm }
+  // Lyrics run down to just above the "Continues" line, which stays where it was.
+  let bottom = bottom-m - 10pt
   page(
-    margin: (left: side, right: side + dw, top: top-m, bottom: bottom-m),
+    margin: (left: side, right: side + dw, top: top-m, bottom: bottom),
+    header-ascent: 5.5mm,
+    footer-descent: 0.3 * bottom-m - 10pt,
+    // Title and artist share a baseline; continuation pages say "(continued)" instead.
     header: context {
       let first = here().page() == locate(start).page()
-      let title = text(24pt, weight: "bold", song.title)
-      block(width: page-w - 2 * side - 16mm, {
+      let rest = if not first [(continued)] else if artist-on-title-line(song) { song.artist }
+      let size = title-size(song.title, rest)
+      let title = text(size, weight: "bold", song.title)
+      block(width: title-w, {
         if measuring or back == none { title } else { link(back, title) }
-        if not first { text(14pt, fill: muted)[ (continued)] }
+        if rest != none { title-rest(size, rest) }
       })
     },
     footer: context {
@@ -225,12 +246,20 @@
     },
   )[
     #heading(level: 1, bookmarked: not measuring, song.title) #start
-    #text(10pt, fill: muted, song.artist)
-    #if song.credit != "" {
-      // Links to the song's entry in Credits.
-      let credit = text(9pt, fill: muted, song.credit)
-      if data.credits and not measuring { credit = link(label("credit-" + song.id), credit) }
-      block(above: 0.4em, credit)
+    #context {
+      // An artist with no room on the title line leads the credit line instead.
+      let artist = if not artist-on-title-line(song) { song.artist } else { "" }
+      if song.credit != "" or artist != "" {
+        // Links to the song's entry in Credits.
+        let credit = text(9pt, fill: muted, song.credit)
+        if data.credits and not measuring and song.credit != "" {
+          credit = link(label("credit-" + song.id), credit)
+        }
+        let sep = if artist != "" and song.credit != "" [ · ]
+        // Tucked up under the title line, which sits in the header.
+        v(-3mm)
+        block(above: 0pt, text(9pt, fill: muted, artist + sep) + credit)
+      }
     }
     #for b in song.blocks { verse(b) }
     #metadata(none) #end

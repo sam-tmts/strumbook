@@ -28,10 +28,6 @@ class Diagram:
     names: tuple[str, ...]
     frets: tuple[int, ...]
 
-    @property
-    def label(self) -> str:
-        return " · ".join(self.names)
-
 
 @dataclass(frozen=True)
 class BookSong:

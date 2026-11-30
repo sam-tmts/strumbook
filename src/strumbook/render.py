@@ -50,7 +50,7 @@ def render(
     printed = simplify_slash if slash == "simplify" else str
     songs = [_song_data(s, tuning, printed) for s in book.songs]
     sections = _sections(book, songs, settings["set-breaks"])
-    labels = {d["label"] for s in songs for d in s["diagrams"]}
+    labels = {n for s in songs for d in s["diagrams"] for n in d["names"]}
     data = {
         "title": book.title,
         "subtitle": book.subtitle,
@@ -120,7 +120,7 @@ def render(
 
 
 def _diagram_data(diagram) -> dict:
-    return {"label": diagram.label, "frets": diagram.frets}
+    return {"names": list(diagram.names), "frets": diagram.frets}
 
 
 def _song_data(book_song: BookSong, tuning: str, printed) -> dict:
