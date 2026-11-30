@@ -1,0 +1,18 @@
+# A song library of every carol in pathawks/Christmas-Songs, pinned so the book never
+# changes. Build it with: strumbook christmas.strumbook.toml
+# Every setting is in docs/user/reference.md.
+
+[book]
+title = "Christmas Carols"
+subtitle = "Christmas 2026"
+notes = """
+Bring mince pies. Carols marked with a capo are played as written.
+"""
+
+[sources.carols]
+git = "https://github.com/pathawks/Christmas-Songs"
+pin = "263d5ce46d6569b6163b4a516874a203972b2b5b"
+link = "https://github.com/pathawks/Christmas-Songs"
+
+[songs]
+include = "all"

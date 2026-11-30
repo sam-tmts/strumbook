@@ -1,10 +1,10 @@
-# The full Christmas book for `make christmas`: all 28 carols from
-# pathawks/Christmas-Songs, pinned so the book never changes under us.
-# See docs/strumbook-files.md for the format.
+# The same carols as christmas.strumbook.toml, with chord shapes for baritone
+# ukulele (DGBE). Build it with: strumbook christmas-baritone.strumbook.toml
+# Every setting is in docs/user/reference.md.
 
 [book]
 title = "Christmas Carols"
-subtitle = "Christmas 2026"
+subtitle = "Christmas 2026, for baritone ukulele"
 notes = """
 Bring mince pies. Carols marked with a capo are played as written.
 """
@@ -16,3 +16,6 @@ link = "https://github.com/pathawks/Christmas-Songs"
 
 [songs]
 include = "all"
+
+[build]
+tuning = "baritone"

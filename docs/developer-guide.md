@@ -2,7 +2,19 @@
 
 The tools, commands and conventions for working on StrumBook. For how the code is
 structured, see [architecture](architecture.md); for how StrumBook's messages, help
-and books should sound, see the [writing guide](writing-guide.md).
+and books should sound, see the [writing guide](writing-guide.md). The
+[user guide](user/README.md) is for book makers. Its address is printed as a QR code,
+so never move or rename `docs/user/README.md`.
+
+## How work happens
+
+Each change starts as a GitHub issue (Build, Bug or Spike) and arrives as a pull
+request. [CLAUDE.md](../CLAUDE.md) is the working agreement; the
+[architecture](architecture.md), this guide and the [threat model](threat-model.md)
+cover the rest.
+
+Song collections live in their own repositories, which can be private. This repository
+holds only the tool and public-domain test songs.
 
 ## Tools
 
@@ -45,13 +57,13 @@ ignores):
 uv run --locked strumbook tests/fixtures/carols output/carols.pdf
 ```
 
-`make christmas` builds the full book from all 28 carols in
-[pathawks/Christmas-Songs](https://github.com/pathawks/Christmas-Songs), described by
-the StrumBook file `books/christmas.strumbook.toml`, which pins a commit. StrumBook
-clones them into the user cache folder
-([StrumBook files](strumbook-files.md#downloaded-collections) says where; deleting it
-is always safe), writes `output/christmas-carols.pdf` and prints the
-number of warnings, which should be 0. It needs network access to github.com the first
+`make examples` builds the three books in [`user/examples/`](user/examples/) from all
+28 carols in [pathawks/Christmas-Songs](https://github.com/pathawks/Christmas-Songs),
+pinned to a commit: `output/christmas.pdf`, `output/christmas-baritone.pdf` and
+`output/carols-night.pdf`. StrumBook clones the carols into the user cache folder
+(the [reference](user/reference.md#downloaded-collections) says where; deleting it is
+always safe), and each build prints the number of warnings, which should be 0. Sam
+shares these PDFs from Google Drive as the example books. It needs network access to github.com the first
 time, so CI doesn't run it. A Claude Code sandbox can't write to the cache folder: run
 it in your own terminal.
 

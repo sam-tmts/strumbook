@@ -1,0 +1,52 @@
+# A set list for a carol night: two sets, then spares. Build it with:
+# strumbook carols-night.strumbook.toml
+# Every setting is in docs/user/reference.md.
+
+[book]
+title = "Carols on the green"
+type = "set-list"
+edition = "20 December 2026"
+notes = """
+Meet at 6pm by the bandstand. Warm gloves, and a torch for the music stand.
+"""
+
+[sources.carols]
+git = "https://github.com/pathawks/Christmas-Songs"
+pin = "263d5ce46d6569b6163b4a516874a203972b2b5b"
+link = "https://github.com/pathawks/Christmas-Songs"
+
+[[songs.set]]
+name = "Gathering in"
+running-time = "20 min"
+notes = """
+Start at 6:30, loud and bright, to draw people over.
+Away In A Manger twice if the children join in.
+"""
+songs = [
+  "carols:O Come All Ye Faithful",
+  "carols:Hark the Herald Angels Sing",
+  "carols:While Shepherds Watched Their Flocks",
+  "carols:Away In A Manger",
+  "carols:God Rest Ye Merry Gentlemen",
+]
+
+[[songs.set]]
+name = "By candlelight"
+running-time = "20 min"
+notes = """
+Collection buckets out before this set. Silent Night unplugged: voices only for the
+last verse.
+"""
+songs = [
+  "carols:O Little Town Of Bethlehem",
+  "carols:Silent Night",
+  "carols:We Three Kings",
+  "carols:Holly And The Ivy",
+  "carols:Joy To The World",
+]
+
+[songs]
+spares = [
+  "carols:First Nowell",
+  "carols:Good Christian Friends Rejoice",
+]

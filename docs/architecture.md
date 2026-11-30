@@ -20,7 +20,7 @@ use is the system's `git` fetching a StrumBook file's `git` sources.
 ## Building a book
 
 `strumbook BOOK [OUTPUT.pdf]` builds the book a
-[StrumBook file](strumbook-files.md) describes
+[StrumBook file](user/reference.md#strumbook-files) describes
 ([ADR-0003](adr/0003-strumbook-files.md)); a folder as `BOOK` is the shortcut
 for every song in it. Either way it writes one PDF
 ([ADR-0002](adr/0002-chordpro-format-typst-renderer.md)):
