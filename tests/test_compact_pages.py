@@ -275,8 +275,9 @@ def test_a_song_just_over_a_page_today_fits_on_one(
     assert len(book_map(reader).pages_of("Just Over")) == 1
 
 
-# Long titles: the header is shallow, so a long title shrinks to stay on one line (the
-# artist moves below it when it must) and never runs off the top of the page.
+# Long titles: the header is shallow, so a long title keeps 22pt and the artist moves
+# below it. Only a title too long for the line alone shrinks to stay on one line, and it
+# never runs off the top of the page.
 
 MIN_FROM_TOP = 8 * MM  # about 8mm of paper above the title
 WORDS = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliet Kilo Lima"
@@ -296,7 +297,7 @@ def cap_top(run) -> float:
     return run.top - 0.75 * run.size
 
 
-def test_a_long_title_and_artist_shrink_to_share_one_line(
+def test_a_long_title_and_artist_keep_the_title_at_22pt_and_the_artist_below(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     title = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel Ind"  # 45+ characters
@@ -307,11 +308,46 @@ def test_a_long_title_and_artist_shrink_to_share_one_line(
     pieces = title_runs(reader, page, title)
     assert len(pieces) == 1, f"the title wrapped onto several lines: {pieces}"
     shown = pieces[0]
-    said = run_with(reader, page, artist)
-    assert abs(shown.top - said.top) <= 2, (shown, said)
-    assert 14 <= shown.size < 22, shown
-    assert said.size == pytest.approx(shown.size / 2, abs=1.5) or said.size <= 11
+    assert shown.size == pytest.approx(22, abs=0.5), shown
     assert cap_top(shown) >= MIN_FROM_TOP, shown
+    said = run_with(reader, page, artist)
+    assert shown.top < said.top < run_with(reader, page, "La la").top
+    assert said.size == pytest.approx(9, abs=1)
+
+
+def test_the_artist_leads_the_credit_line_when_it_moves_below_a_22pt_title(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel Ind"
+    artist = "Anon Writer Of Many Songs"
+    body = (
+        f"{{title:{title}}}\n{{artist:{artist}}}\n{{text:Some Poet}}\n[G]La la [D]la\n"
+    )
+    reader = one_song_book(tmp_path, capsys, body)
+    page = song_page(reader, title)
+    shown = title_runs(reader, page, title)[0]
+    said = run_with(reader, page, artist)
+    assert shown.size == pytest.approx(22, abs=0.5), shown
+    line = sorted(
+        (r for r in runs_on(reader, page) if abs(r.top - said.top) <= 1),
+        key=lambda r: r.x,
+    )
+    assert shown.top < said.top
+    assert "Some Poet" in " ".join(r.text for r in line), line
+    assert line[0].text.startswith(artist), line
+
+
+def test_a_title_that_fits_alone_keeps_22pt_whatever_the_artist(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    title = "Alpha Bravo Charlie Delta Echo Foxt"  # 35 characters: fits at 22pt alone
+    artist = "Anon Writer Of Many Songs And Of Many Other Fine Tunes Too"
+    body = f"{{title:{title}}}\n{{artist:{artist}}}\n[G]La la [D]la\n"
+    reader = one_song_book(tmp_path, capsys, body)
+    page = song_page(reader, title)
+    pieces = title_runs(reader, page, title)
+    assert [r.text for r in pieces] == [title], pieces
+    assert pieces[0].size == pytest.approx(22, abs=0.5), pieces[0]
 
 
 def test_a_very_long_title_stays_on_one_line_and_the_artist_drops_below_it(
