@@ -8,7 +8,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from strumbook.chordpro import Song, SongError, read_song
+from strumbook.chordpro import Block, Song, SongError, read_song
 from strumbook.chords import shape
 
 # The chord shapes page: a row per root (flats except F#), a column per type.
@@ -77,7 +77,7 @@ def group_diagrams(chord_names: list[str], tuning: str = "GCEA") -> list[Diagram
     return [Diagram(tuple(names), frets) for frets, names in by_frets.items()]
 
 
-def chorus_repeats(blocks) -> list[bool]:
+def chorus_repeats(blocks: tuple[Block, ...]) -> list[bool]:
     """For each block, whether it's a chorus that repeats an earlier chorus in the
     same song word for word, chords included."""
     seen = set()
