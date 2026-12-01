@@ -16,13 +16,13 @@ strumbook = "strumbook.cli:main"
 
 [dependency-groups]
 dev = [
-    "pypdf==7.1.1",
+    "pypdf==7.2.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
 
 [build-system]
-requires = ["uv_build==0.13.9"]
+requires = ["uv_build==0.13.10"]
 build-backend = "uv_build"
 
 [tool.uv]
