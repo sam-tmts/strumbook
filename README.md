@@ -2,15 +2,36 @@
 
 **Songbooks that work wherever your group plays: from a church hall or a noisy pub.**
 
-StrumBook turns a ukulele group's songs into a book made for a tablet. The songs are
-plain text in ChordPro, with the chords in square brackets in the lyrics. Every song
-starts on a new page and fits on one if it can. Tap a letter to find a song, or search
-for a lyric. The chord shapes sit beside the words, for
-standard or baritone ukulele. One StrumBook file describes the whole book, so it comes
-out the same every time.
+Every ukulele group needs a common songbook. It has to be easy to read on a tablet,
+work for beginners and old hands on any size of ukulele, and be easy to add new songs
+to. One big PDF, stitched together over the years, doesn't do any of these well.
 
-**Status: early days.** StrumBook builds a song library or a gig's set list, and it's
-ready for groups to try. Expect it to change between versions.
+StrumBook builds that songbook for you, as a PDF made for reading on a tablet:
+
+- **Easy to read.** A clean layout in a typeface designed to be clear at arm's length.
+  Every song starts on a new page and fits on one if it can.
+- **Quick to get around.** One tap from any page takes you to the index and back, and
+  the A–Z letters take you straight to the right part of it.
+- **Your chord shapes.** Chord diagrams beside each song, for standard or baritone
+  ukulele.
+- **Search that works.** Search for a line of a song and you'll find it, with no chord
+  names getting in the way.
+- **Credit where it's due.** Who wrote each song, gathered at the back of the book and
+  linked to the song itself.
+
+## How it works
+
+Every song is a plain-text [ChordPro](https://www.chordpro.org) file, with the chords
+in square brackets right where you play them. A folder of songs is a **collection**.
+A short StrumBook file says which songs go in a book, so one collection can make lots
+of books: the group's A–Z songbook, a band's repertoire, or Friday's set list in
+running order.
+
+Got your songs as PDFs? A companion tool to convert them is on the way.
+
+**Status: early days.** StrumBook already builds complete books, and groups can start
+trying it now. Expect a few rough edges, and expect things to change between versions.
+Let us know how you get on [on GitHub](https://github.com/sam-tmts/strumbook/issues).
 
 ## Read more
 
