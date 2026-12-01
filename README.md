@@ -11,7 +11,7 @@ StrumBook builds that songbook for you, as a PDF made for reading on a tablet:
 - **Easy to read.** A clean layout in a typeface designed to be clear at arm's length.
   Every song starts on a new page and fits on one if it can.
 - **Quick to get around.** One tap from any page takes you to the index and back, and
-  the A–Z letters take you straight to the right part of it.
+  the A–Z letters take you straight to the songs under each letter.
 - **Your chord shapes.** Chord diagrams beside each song, for standard or baritone
   ukulele.
 - **Search that works.** Search for a line of a song and you'll find it, with no chord
